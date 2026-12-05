@@ -3,7 +3,7 @@
 -- payment_allocations splits a payment between students/programs so income
 -- per student and per program (music vs fitness) stays correct.
 
-create table public.households (
+create table if not exists public.households (
   id          uuid primary key default gen_random_uuid(),
   name        text not null,                   -- e.g. "Vipin family"
   account_id  uuid unique references public.profiles (id) on delete set null,  -- the parent's login, once they sign up
@@ -12,13 +12,13 @@ create table public.households (
   created_at  timestamptz not null default now()
 );
 
-alter table public.students add column household_id uuid references public.households (id) on delete set null;
-create index students_household_id_idx on public.students (household_id);
+alter table public.students add column if not exists household_id uuid references public.households (id) on delete set null;
+create index if not exists students_household_id_idx on public.students (household_id);
 
-alter table public.payments add column household_id uuid references public.households (id) on delete set null;
-create index payments_household_id_idx on public.payments (household_id);
+alter table public.payments add column if not exists household_id uuid references public.households (id) on delete set null;
+create index if not exists payments_household_id_idx on public.payments (household_id);
 
-create table public.payment_allocations (
+create table if not exists public.payment_allocations (
   id            uuid primary key default gen_random_uuid(),
   payment_id    uuid not null references public.payments (id) on delete cascade,
   student_id    uuid not null references public.students (id) on delete cascade,
@@ -28,8 +28,8 @@ create table public.payment_allocations (
   created_at    timestamptz not null default now(),
   unique nulls not distinct (payment_id, student_id, program_id)
 );
-create index payment_allocations_student_id_idx on public.payment_allocations (student_id);
-create index payment_allocations_program_id_idx on public.payment_allocations (program_id);
+create index if not exists payment_allocations_student_id_idx on public.payment_allocations (student_id);
+create index if not exists payment_allocations_program_id_idx on public.payment_allocations (program_id);
 
 -- Allocations must not add up to more than the payment.
 create or replace function private.check_allocation_total() returns trigger
@@ -43,6 +43,7 @@ begin
   end if;
   return new;
 end $$;
+drop trigger if exists payment_allocations_total on public.payment_allocations;
 create constraint trigger payment_allocations_total
   after insert or update on public.payment_allocations
   deferrable initially deferred
@@ -67,18 +68,24 @@ $$;
 
 alter table public.households enable row level security;
 alter table public.payment_allocations enable row level security;
+drop policy if exists "admin full access" on public.households;
 create policy "admin full access" on public.households for all to authenticated
   using ((select private.is_admin())) with check ((select private.is_admin()));
+drop policy if exists "admin full access" on public.payment_allocations;
 create policy "admin full access" on public.payment_allocations for all to authenticated
   using ((select private.is_admin())) with check ((select private.is_admin()));
+drop policy if exists "owner read household" on public.households;
 create policy "owner read household" on public.households for select to authenticated
   using (account_id = (select auth.uid()));
+drop policy if exists "owner read allocations" on public.payment_allocations;
 create policy "owner read allocations" on public.payment_allocations for select to authenticated
   using ((select private.owns_student(student_id)));
 
-drop policy "owner read students" on public.students;
+drop policy if exists "owner read students" on public.students;
+drop policy if exists "owner read students" on public.students;
 create policy "owner read students" on public.students for select to authenticated
   using (account_id = (select auth.uid()) or (select private.owns_household(household_id)));
-drop policy "owner read payments" on public.payments;
+drop policy if exists "owner read payments" on public.payments;
+drop policy if exists "owner read payments" on public.payments;
 create policy "owner read payments" on public.payments for select to authenticated
   using (account_id = (select auth.uid()) or (select private.owns_household(household_id)));
