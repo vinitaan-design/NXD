@@ -8,6 +8,7 @@ Migrations live in `supabase/migrations` and are applied in filename order.
 | `20261205000002_seed_reference_data.sql` | Programs, the four plans (hidden until priced), teachers from the current site, default school settings |
 | `20261205000003_households.sql` | Households (families) as the billing unit, and payment allocations to split one payment across students and programs |
 | `20261205000004_v1_gaps.sql` | Batches, availability, testimonials, lesson progress, order items, plan packs, account deletion |
+| `20261205000005_prd_decisions.sql` | Product decisions of 5 Dec 2026: billing mode (manual UPI now, Razorpay last), custom and grandfathered prices, 30-min default session length, fixed weekly 1-on-1 slots, session-use rules and `sessions_used()`, instrument flags, consent timestamps, lead UTM and account link, portal invites, manual WhatsApp reminders, currency |
 | `20261206000001_auth_access.sql` | Admin allowlist, linking new logins to imported families, and `my_access()` for roles and free/paid tier |
 
 ## Tables at a glance
