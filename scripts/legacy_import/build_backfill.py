@@ -191,6 +191,25 @@ def main(xlsx, out_dir):
         if len(lst) > 1:
             for st in lst: st["review"].append("same name appears more than once in the client sheet")
 
+    # ---- households: students who share a parent are one family
+    parent = {}
+    def find(k):
+        parent.setdefault(k, k)
+        while parent[k] != k:
+            parent[k] = parent[parent[k]]; k = parent[k]
+        return k
+    def union(a, b): parent[find(a)] = find(b)
+    by_guardian = collections.defaultdict(list)
+    for st in students.values():
+        find(st["key"])
+        if st["guardian"]: by_guardian[norm(st["guardian"])].append(st["key"])
+    for keys in by_guardian.values():
+        for k in keys[1:]: union(keys[0], k)
+    # a parent who is also a student ('Monisha Fernando', 'Majula Divya (Monisha)')
+    for g, keys in by_guardian.items():
+        for st in students.values():
+            if g and g in norm(st["full_name"]).split(): union(st["key"], keys[0])
+
     # ---- name matching
     def candidates(label):
         p = norm(re.sub(r"\(.*?\)", "", label))
@@ -250,17 +269,34 @@ def main(xlsx, out_dir):
         base = f"{d}|{r[6]}|{credit}|{r[5]}"
         occ[base] += 1
         ikey = "sbi:" + hashlib.sha1(f"{base}|{occ[base]}".encode()).hexdigest()[:20]
-        student_id, needs_review, why = None, False, None
+        student_id, household_key, needs_review, why = None, None, False, None
+        allocs = []   # (student, amount, estimated)
         if norm(payer) in NOT_A_PERSON:
             needs_review, why = True, "no client name on this bank row"
         else:
             hits, guessed = match(payer, slug)
-            if len(hits) == 1:
-                student_id = hits[0]["id"]
-                if guessed:
-                    needs_review, why = True, f"linked to {hits[0]['label']} by instrument; same payer pays for others too"
-            elif len(hits) > 1:
-                needs_review, why = True, "name matches several students: " + "; ".join(h["label"] for h in hits)
+            everyone = candidates(payer)
+            # Treat several matches as one family only when the payer is a parent named in
+            # the sheet ('Vipin' for Diya and Avni). Same first name alone ('Abhishek') is not enough.
+            is_family = len(everyone) > 1 and any(h["guardian"] and norm(h["guardian"]) == norm(payer) for h in everyone)
+            if is_family:
+                for h in everyone[1:]: union(everyone[0]["key"], h["key"])
+            if len(hits) == 1 and not guessed:
+                allocs = [(hits[0], credit, False)]
+            elif hits and (is_family or len(hits) == 1):
+                fam = everyone if is_family else hits
+                fee_hit = [h for h in fam if h["monthly"] and abs(h["monthly"] - credit) < 1]
+                if len(fee_hit) == 1:
+                    allocs = [(fee_hit[0], credit, True)]
+                else:
+                    w = [h["monthly"] or 0 for h in fam]
+                    if not sum(w): w = [1] * len(fam)
+                    shares = [round(credit * x / sum(w), 2) for x in w]
+                    shares[-1] = round(credit - sum(shares[:-1]), 2)
+                    allocs = [(h, a, True) for h, a in zip(fam, shares) if a]
+                needs_review, why = True, "family payment, split estimated: " + "; ".join(f"{h['label']} ₹{a:,.0f}" for h, a, _ in allocs)
+            elif hits:
+                needs_review, why = True, "name matches different people: " + "; ".join(h["label"] for h in hits)
             else:
                 k = "bank:" + norm(payer)
                 if k not in bank_only:
@@ -269,19 +305,29 @@ def main(xlsx, out_dir):
                                         first_contact=d, recheck=None, fee=None, cpm=None, monthly=None,
                                         source="bank_import", label=payer,
                                         review=["only found in the bank statement (not in the client sheet)"])
-                student_id = bank_only[k]["id"]
+                    find(k)
+                allocs = [(bank_only[k], credit, False)]
                 counts["payments_to_bank_only_students"] += 1
+        if len(allocs) == 1: student_id = allocs[0][0]["id"]
+        if allocs: household_key = allocs[0][0]["key"]
+        pay_id = sid(ikey)
         if why:
             review.append(["payment", f"bank row {n}", payer, why, f"{d} ₹{credit:,.0f} {r[5]}"])
         sql.append(
-            "insert into public.payments (student_id, program_id, paid_on, amount_inr, status, method, source, "
+            "insert into public.payments (id, household_id, student_id, program_id, paid_on, amount_inr, status, method, source, "
             "bank_account, bank_ref, payer_label, description, import_key, needs_review) values ("
-            f"{q(student_id)}, (select id from public.programs where slug = {q(slug)}), {q(d.isoformat())}, {q(credit)}, "
+            f"{q(pay_id)}, {{HH:{household_key}}}, {q(student_id)}, (select id from public.programs where slug = {q(slug)}), {q(d.isoformat())}, {q(credit)}, "
             f"'succeeded', 'bank_transfer', 'bank_import', 'SBI', {q(r[6])}, {q(payer or None)}, {q(r[5])}, {q(ikey)}, {q(needs_review)}) "
             "on conflict (import_key) do nothing;")
+        for h, a, est in allocs:
+            sql.append("insert into public.payment_allocations (payment_id, student_id, program_id, amount_inr, is_estimated) values ("
+                       f"{q(pay_id)}, {q(h['id'])}, (select id from public.programs where slug = {q(slug if len(allocs) == 1 else (h['program'] or slug))}), "
+                       f"{q(a)}, {q(est)}) on conflict (payment_id, student_id, program_id) do nothing;")
+            counts["allocations"] += 1
+            counts["allocations_estimated"] += 1 if est else 0
         counts["payments"] += 1
         counts["payments_total_inr"] += credit
-        counts["payments_linked"] += 1 if student_id else 0
+        counts["payments_linked"] += 1 if allocs else 0
 
     # ---- 3. RSL exams
     ws = wb["RSL Exam"]
@@ -305,13 +351,26 @@ def main(xlsx, out_dir):
 
     # ---- students go first in the file
     all_students = list(students.values()) + list(bank_only.values())
-    st_sql = []
+    groups = collections.defaultdict(list)
+    for st in all_students: groups[find(st["key"])].append(st)
+    hh_id, st_sql = {}, []
+    for root, members in groups.items():
+        hk = "hh:" + root
+        hid = sid(hk)
+        for m in members: hh_id[m["key"]] = hid
+        g = next((m["guardian"] for m in members if m["guardian"]), None)
+        name = (g or members[0]["full_name"]) + (" family" if len(members) > 1 else "")
+        st_sql.append(f"insert into public.households (id, name, legacy_key) values ({q(hid)}, {q(name)}, {q(hk)}) on conflict (legacy_key) do nothing;")
+        counts["households"] += 1
+        counts["households_with_2plus"] += 1 if len(members) > 1 else 0
+        if len(members) > 1:
+            review.append(["household", hk, name, "grouped as one family", "; ".join(m["label"] for m in members)])
     for st in all_students:
         st_sql.append(
-            "insert into public.students (id, full_name, guardian_name, contact_email, contact_phone, instagram, location, timezone, "
+            "insert into public.students (id, household_id, full_name, guardian_name, contact_email, contact_phone, instagram, location, timezone, "
             "program_id, status, first_contact_on, recheck_on, fee_per_class_inr, classes_per_month, monthly_fee_inr, source, "
             "legacy_key, needs_review) values ("
-            f"{q(st['id'])}, {q(st['full_name'])}, {q(st['guardian'])}, {q(st['email'])}, {q(st['phone'])}, {q(st['insta'])}, "
+            f"{q(st['id'])}, {q(hh_id[st['key']])}, {q(st['full_name'])}, {q(st['guardian'])}, {q(st['email'])}, {q(st['phone'])}, {q(st['insta'])}, "
             f"{q(st['location'])}, {q(st['tz'] or 'Asia/Kolkata')}, (select id from public.programs where slug = {q(st['program'])}), "
             f"{q(st['status'])}, {q(st['first_contact'].isoformat() if st['first_contact'] else None)}, "
             f"{q(st['recheck'].isoformat() if st['recheck'] else None)}, {q(st['fee'])}, {q(st['cpm'])}, {q(st['monthly'])}, "
@@ -320,6 +379,7 @@ def main(xlsx, out_dir):
             review.append(["student", st["key"], st["label"], why, ""])
     counts["students_from_bank_only"] = len(bank_only)
 
+    sql = [re.sub(r"\{HH:([^}]*)\}", lambda m: q(hh_id.get(m.group(1))) if m.group(1) != "None" else "null", x) for x in sql]
     (out / "backfill.sql").write_text(
         "-- Generated by scripts/legacy_import/build_backfill.py. Contains personal data: do not commit.\n"
         "begin;\n" + "\n".join(st_sql + sql) + "\ncommit;\n")

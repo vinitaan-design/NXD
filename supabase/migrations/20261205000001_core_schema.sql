@@ -146,6 +146,7 @@ create table public.student_notes (
   created_at  timestamptz not null default now()
 );
 create index student_notes_student_id_idx on public.student_notes (student_id);
+create index student_notes_author_id_idx on public.student_notes (author_id);
 
 -- Per-student per-month tracking (the month columns of the old client sheet,
 -- and the PRD's monthly report). amount_inr null + note = "NA", "Rest", etc.
@@ -467,6 +468,7 @@ create table public.site_content (
   updated_by  uuid references public.profiles (id) on delete set null,
   updated_at  timestamptz not null default now()
 );
+create index site_content_updated_by_idx on public.site_content (updated_by);
 
 create table public.school_settings (
   key         text primary key,
@@ -475,6 +477,7 @@ create table public.school_settings (
   updated_by  uuid references public.profiles (id) on delete set null,
   updated_at  timestamptz not null default now()
 );
+create index school_settings_updated_by_idx on public.school_settings (updated_by);
 
 create table public.posts (
   id            uuid primary key default gen_random_uuid(),
