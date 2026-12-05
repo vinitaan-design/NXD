@@ -1,0 +1,4 @@
+# legacy import output (contains personal data)
+backfill.sql
+review.csv
+*.xlsx
