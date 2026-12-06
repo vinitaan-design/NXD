@@ -9,6 +9,7 @@ import { LinkButton } from "@/components/ui/button";
 import { ErrorState, PaneSkeleton } from "@/components/ui/states";
 import { AClashOverride, ActionForm, AInput, ASelect, ATextArea } from "@/components/admin/action-form";
 import { WaReminder } from "@/components/admin/wa-reminder";
+import { StudentSheetMusic } from "@/components/admin/sheet-music-cards";
 import { requireAdmin } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { addStudentNote, endSubscription, saveSubscription, updateStudent } from "@/lib/admin/students-actions";
@@ -589,10 +590,21 @@ async function StudentDetail({ params }: { params: Params }) {
   );
 }
 
+async function SheetMusicSection({ params }: { params: Params }) {
+  const { id } = await params;
+  if (!z.uuid().safeParse(id).success) return null;
+  return <StudentSheetMusic studentId={id} />;
+}
+
 export default function StudentPage({ params }: { params: Params }) {
   return (
-    <Suspense fallback={<PaneSkeleton cards={2} />}>
-      <StudentDetail params={params} />
-    </Suspense>
+    <>
+      <Suspense fallback={<PaneSkeleton cards={2} />}>
+        <StudentDetail params={params} />
+      </Suspense>
+      <Suspense fallback={<PaneSkeleton cards={1} />}>
+        <SheetMusicSection params={params} />
+      </Suspense>
+    </>
   );
 }

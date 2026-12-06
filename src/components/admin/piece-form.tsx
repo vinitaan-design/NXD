@@ -1,0 +1,92 @@
+import { ACheck, ActionForm, AInput, ASelect, ATextArea } from "@/components/admin/action-form";
+import { FileUpload } from "@/components/admin/file-upload";
+import { savePiece } from "@/lib/admin/sheet-music-actions";
+import { DIFFICULTIES, DIFFICULTY_LABEL, INSTRUMENTS, INSTRUMENT_LABEL } from "@/lib/admin/sheet-music";
+
+export type PieceFormValues = {
+  id: string;
+  title: string;
+  composer: string | null;
+  instrument: string;
+  difficulty: string;
+  description: string;
+  pdf_path: string;
+  backing_audio_path: string | null;
+  demo_video_url: string | null;
+  backing_video_url: string | null;
+};
+
+/** Add or edit a piece. `folder` is where new uploads go (the piece id, or a fresh id for a new piece). */
+export function PieceForm({ piece, folder }: { piece?: PieceFormValues; folder: string }) {
+  return (
+    <ActionForm action={savePiece} submitLabel={piece ? "Save changes" : "Add piece"} pendingLabel={piece ? "Saving…" : "Adding…"}>
+      {piece ? <input type="hidden" name="id" value={piece.id} /> : null}
+      <div className="fgrid">
+        <AInput name="title" label="Title" defaultValue={piece?.title} required maxLength={200} />
+        <AInput name="composer" label="Composer or artist (optional)" defaultValue={piece?.composer ?? undefined} maxLength={200} />
+        <ASelect
+          name="instrument"
+          label="Instrument"
+          options={INSTRUMENTS.map((i) => ({ value: i, label: INSTRUMENT_LABEL[i] }))}
+          placeholder="Choose an instrument"
+          defaultValue={piece?.instrument}
+          required
+        />
+        <ASelect
+          name="difficulty"
+          label="Difficulty"
+          options={DIFFICULTIES.map((d) => ({ value: d, label: DIFFICULTY_LABEL[d] }))}
+          placeholder="Choose a level"
+          defaultValue={piece?.difficulty}
+          required
+        />
+      </div>
+      <div className="fgrid">
+        <FileUpload
+          name="pdfPath"
+          kind="pdf"
+          label="Sheet music PDF"
+          folder={folder}
+          defaultPath={piece?.pdf_path}
+          currentLabel="The current PDF"
+          required
+        />
+        <FileUpload
+          name="audioPath"
+          kind="audio"
+          label="Backing track audio"
+          hint="MP3, M4A or WAV, up to 20 MB. Students can play and download it."
+          folder={folder}
+          defaultPath={piece?.backing_audio_path}
+          currentLabel="The current audio"
+        />
+        <AInput
+          name="demoVideoUrl"
+          label="Demo video, YouTube link (optional)"
+          type="url"
+          inputMode="url"
+          placeholder="https://youtu.be/…"
+          defaultValue={piece?.demo_video_url ?? undefined}
+          hint="Upload to YouTube as Unlisted, then paste the link."
+        />
+        <AInput
+          name="backingVideoUrl"
+          label="Backing track video, YouTube link (optional)"
+          type="url"
+          inputMode="url"
+          placeholder="https://youtu.be/…"
+          defaultValue={piece?.backing_video_url ?? undefined}
+        />
+      </div>
+      <ATextArea
+        name="description"
+        label="Description"
+        defaultValue={piece?.description}
+        maxLength={2000}
+        rows={3}
+        hint={piece ? "Edit freely, or tick below to rewrite it from the details." : "Leave empty and it's written for you from the details above."}
+      />
+      {piece ? <ACheck name="regenerate" label="Rewrite the description from the details" /> : null}
+    </ActionForm>
+  );
+}
