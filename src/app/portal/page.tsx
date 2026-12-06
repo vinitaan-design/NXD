@@ -16,7 +16,8 @@ import { fmtShortDay, fmtTime, monthRange, monthStart } from "@/lib/admin/time";
 import { formatInr } from "@/lib/public/pricing";
 import { sendPortalRequest } from "@/lib/portal/actions";
 import { getFamily, getFamilyClasses, getInvoices, LIVE_STATUSES, type FamilyStudent } from "@/lib/portal/queries";
-import { INVITE_COOKIE, isInviteToken, TRACK_LABEL } from "@/lib/portal/rules";
+import { getStudentLessons } from "@/lib/portal/library";
+import { INVITE_COOKIE, isInviteToken } from "@/lib/portal/rules";
 import { createClient } from "@/lib/supabase/server";
 import { SITE } from "@/lib/site";
 
@@ -113,45 +114,39 @@ async function ThisMonth({ now, students }: { now: string; students: FamilyStude
 }
 
 async function GettingStarted({ student }: { student: FamilyStudent }) {
-  const supabase = await createClient();
-  const [lessons, done] = await Promise.all([
-    supabase
-      .from("lessons")
-      .select("id, title, sort_order, modules!inner(sort_order, courses!inner(is_getting_started, programs(instrument)))")
-      .eq("modules.courses.is_getting_started", true)
-      .order("sort_order"),
-    supabase.from("lesson_progress").select("lesson_id").eq("student_id", student.id),
-  ]);
-  if (lessons.error || done.error) return null;
-  const track = lessons.data.filter((l) => (l.modules.courses.programs?.instrument ?? "guitar") === student.track);
-  const doneIds = new Set(done.data.map((d) => d.lesson_id));
-  const complete = track.filter((l) => doneIds.has(l.id)).length;
-  const next = track.filter((l) => !doneIds.has(l.id)).slice(0, 2);
+  const lessons = await getStudentLessons(student.id);
+  if (!lessons.ok) return null;
+  const all = lessons.data;
+  const complete = all.filter((l) => l.done).length;
+  const next = all.filter((l) => !l.done).slice(0, 2);
   return (
     <Card className="stack">
       <div className="row between">
-        <h3>Getting started · {TRACK_LABEL[student.track]}</h3>
+        <h3>Lessons</h3>
         <span className="mono small">
-          {complete}/{track.length}
+          {complete}/{all.length}
         </span>
       </div>
-      <div className="meter" role="img" aria-label={`${complete} of ${track.length} lessons complete`}>
-        <i style={{ width: `${track.length ? (complete / track.length) * 100 : 0}%`, background: "var(--accent)" }} />
+      <div className="meter" role="img" aria-label={`${complete} of ${all.length} lessons complete`}>
+        <i style={{ width: `${all.length ? (complete / all.length) * 100 : 0}%`, background: "var(--accent)" }} />
       </div>
       {next.length ? (
         next.map((l) => (
           <div key={l.id} className="row between small">
             <span>{l.title}</span>
             <LinkButton href={`/portal/lessons/${l.id}?s=${student.id}`} size="sm">
-              Open
+              Open<span className="sr-only">: {l.title}</span>
             </LinkButton>
           </div>
         ))
-      ) : track.length ? (
+      ) : all.length ? (
         <p className="small muted">All done. Nice work!</p>
       ) : (
-        <p className="small muted">Lessons for this instrument are on their way.</p>
+        <p className="small muted">Your lessons show up here once your teacher shares them.</p>
       )}
+      <Link href={`/portal/lessons?s=${student.id}`} className="small">
+        All lessons
+      </Link>
     </Card>
   );
 }

@@ -1949,17 +1949,20 @@ export type Database = {
           archived_at: string | null
           backing_audio_path: string | null
           backing_video_url: string | null
+          body: string | null
           code: string
           composer: string | null
           created_at: string
           created_by: string | null
           demo_video_url: string | null
           description: string
-          difficulty: string
+          difficulty: string | null
           duplicated_from: string | null
           id: string
           instrument: string
-          pdf_path: string
+          pdf_path: string | null
+          sort_order: number
+          tags: string[]
           title: string
           updated_at: string
         }
@@ -1968,17 +1971,20 @@ export type Database = {
           archived_at?: string | null
           backing_audio_path?: string | null
           backing_video_url?: string | null
+          body?: string | null
           code?: string
           composer?: string | null
           created_at?: string
           created_by?: string | null
           demo_video_url?: string | null
           description?: string
-          difficulty: string
+          difficulty?: string | null
           duplicated_from?: string | null
           id?: string
           instrument: string
-          pdf_path: string
+          pdf_path?: string | null
+          sort_order?: number
+          tags?: string[]
           title: string
           updated_at?: string
         }
@@ -1986,17 +1992,20 @@ export type Database = {
           archived_at?: string | null
           backing_audio_path?: string | null
           backing_video_url?: string | null
+          body?: string | null
           code?: string
           composer?: string | null
           created_at?: string
           created_by?: string | null
           demo_video_url?: string | null
           description?: string
-          difficulty?: string
+          difficulty?: string | null
           duplicated_from?: string | null
           id?: string
           instrument?: string
-          pdf_path?: string
+          pdf_path?: string | null
+          sort_order?: number
+          tags?: string[]
           title?: string
           updated_at?: string
         }
@@ -2060,6 +2069,87 @@ export type Database = {
           },
           {
             foreignKeyName: "sheet_music_assignments_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sheet_music_plan_assignments: {
+        Row: {
+          assigned_at: string
+          assigned_by: string | null
+          id: string
+          plan_id: number | null
+          sheet_music_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_at?: string
+          assigned_by?: string | null
+          id?: string
+          plan_id?: number | null
+          sheet_music_id: string
+        }
+        Update: {
+          assigned_at?: string
+          assigned_by?: string | null
+          id?: string
+          plan_id?: number | null
+          sheet_music_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sheet_music_plan_assignments_assigned_by_fkey"
+            columns: ["assigned_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sheet_music_plan_assignments_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sheet_music_plan_assignments_sheet_music_id_fkey"
+            columns: ["sheet_music_id"]
+            isOneToOne: false
+            referencedRelation: "sheet_music"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sheet_music_progress: {
+        Row: {
+          completed_at: string
+          sheet_music_id: string
+          student_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string
+          sheet_music_id: string
+          student_id: string
+        }
+        Update: {
+          completed_at?: string
+          sheet_music_id?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sheet_music_progress_sheet_music_id_fkey"
+            columns: ["sheet_music_id"]
+            isOneToOne: false
+            referencedRelation: "sheet_music"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sheet_music_progress_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
             referencedRelation: "students"
@@ -2760,11 +2850,32 @@ export type Database = {
         }
         Returns: string
       }
+      admin_sheet_music_reach: {
+        Args: {
+          p_id: string
+        }
+        Returns: {
+          full_name: string
+          plan_id: number
+          status: Database["public"]["Enums"]["student_status"]
+          student_id: string
+        }[]
+      }
       claim_portal_invite: {
         Args: {
           p_token: string
         }
         Returns: string
+      }
+      family_sheet_music: {
+        Args: never
+        Returns: {
+          assigned_at: string
+          note: string
+          sheet_music_id: string
+          student_id: string
+          via: string
+        }[]
       }
       my_access: {
         Args: never
@@ -2842,6 +2953,14 @@ export type Database = {
           p_to: string
         }
         Returns: number
+      }
+      set_lesson_done: {
+        Args: {
+          p_done: boolean
+          p_sheet_music_id: string
+          p_student_id: string
+        }
+        Returns: undefined
       }
       submit_enquiry: {
         Args: {

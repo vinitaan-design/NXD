@@ -36,9 +36,10 @@ insert into public.invoices (id, household_id, student_id, amount_inr, status) v
 insert into public.teacher_availability (teacher_id, weekday, start_time, end_time)
 select '00000000-0000-0000-0000-0000000006e1', d, '17:00', '19:00' from generate_series(0, 6) d;
 
--- Getting-started lessons are seeded once per instrument.
+-- Getting-started lessons are seeded once per instrument (a later migration
+-- moves them into the lessons library and unpublishes the courses).
 do $$ begin
-  assert (select count(*) from public.courses where is_getting_started and is_published) = 3, 'three starter courses';
+  assert (select count(*) from public.courses where is_getting_started) = 3, 'three starter courses';
   assert (select count(*) from public.lessons) >= 15, 'starter lessons';
 end $$;
 

@@ -6,9 +6,15 @@ import { z } from "zod";
 
 export const SHEET_BUCKET = "sheet-music";
 
-export const INSTRUMENTS = ["guitar", "keyboard", "ukulele", "vocals"] as const;
+export const INSTRUMENTS = ["guitar", "keyboard", "ukulele", "vocals", "any"] as const;
 export type Instrument = (typeof INSTRUMENTS)[number];
-export const INSTRUMENT_LABEL: Record<Instrument, string> = { guitar: "Guitar", keyboard: "Keyboard", ukulele: "Ukulele", vocals: "Vocals" };
+export const INSTRUMENT_LABEL: Record<Instrument, string> = {
+  guitar: "Guitar",
+  keyboard: "Keyboard",
+  ukulele: "Ukulele",
+  vocals: "Vocals",
+  any: "Any instrument",
+};
 
 export const DIFFICULTIES = ["beginner", "intermediate", "advanced"] as const;
 export type Difficulty = (typeof DIFFICULTIES)[number];
@@ -19,6 +25,28 @@ export function isInstrument(v: string | null | undefined): v is Instrument {
 }
 export function isDifficulty(v: string | null | undefined): v is Difficulty {
   return (DIFFICULTIES as readonly string[]).includes(v ?? "");
+}
+
+export function instrumentLabel(v: string): string {
+  return isInstrument(v) ? INSTRUMENT_LABEL[v] : v;
+}
+/** "Not set" for songs without a difficulty yet. */
+export function difficultyLabel(v: string | null): string {
+  return isDifficulty(v) ? DIFFICULTY_LABEL[v] : "Not set";
+}
+
+/** Up to 10 short tags from a comma-separated list, trimmed and without repeats. */
+export function parseTags(raw: string): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const part of raw.split(",")) {
+    const tag = part.trim().replace(/\s+/g, " ").slice(0, 30);
+    if (!tag || seen.has(tag.toLowerCase())) continue;
+    seen.add(tag.toLowerCase());
+    out.push(tag);
+    if (out.length === 10) break;
+  }
+  return out;
 }
 
 /** Upload rules, matched by the storage bucket's own limits. */
@@ -90,7 +118,9 @@ export type DescribeInput = {
   title: string;
   composer: string | null;
   instrument: Instrument;
-  difficulty: Difficulty;
+  difficulty: Difficulty | null;
+  hasPdf: boolean;
+  hasText: boolean;
   hasDemo: boolean;
   hasBackingVideo: boolean;
   hasBackingAudio: boolean;
@@ -99,18 +129,22 @@ export type DescribeInput = {
 /** The template description, e.g. "Beginner guitar piece: Happy Birthday (Traditional). Includes ...". */
 export function describePiece(p: DescribeInput): string {
   const who = p.composer ? ` (${p.composer})` : "";
-  const level = `${DIFFICULTY_LABEL[p.difficulty]} ${p.instrument === "vocals" ? "vocal" : p.instrument} piece`;
-  const parts = ["sheet music"];
+  const kind = p.instrument === "any" ? "lesson" : `${p.instrument === "vocals" ? "vocal" : p.instrument} lesson`;
+  const level = p.difficulty ? `${DIFFICULTY_LABEL[p.difficulty]} ${kind}` : kind.charAt(0).toUpperCase() + kind.slice(1);
+  const parts: string[] = [];
+  if (p.hasText) parts.push("step-by-step notes");
+  if (p.hasPdf) parts.push("sheet music");
   if (p.hasDemo) parts.push("a demo video");
   if (p.hasBackingVideo) parts.push("a backing track video");
   if (p.hasBackingAudio) parts.push("a backing track you can download");
-  const list = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : parts[0];
+  const list = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : (parts[0] ?? "practice material");
   const tip: Record<Difficulty, string> = {
     beginner: "Take it slowly and get each part clean before speeding up.",
     intermediate: "Practise the tricky bars on their own, then play it through with the backing track.",
     advanced: "Work on dynamics and timing once the notes are secure.",
   };
-  return `${level}: ${p.title.trim()}${who}. Includes ${list}. ${tip[p.difficulty]}`;
+  const advice = p.difficulty ? ` ${tip[p.difficulty]}` : "";
+  return `${level}: ${p.title.trim()}${who}. Includes ${list}.${advice}`;
 }
 
 const optionalText = (max: number) =>
@@ -133,15 +167,12 @@ const youtubeField = z
     return youtubeWatchUrl(id);
   });
 
-const pathField = (kind: FileKind, required: boolean) =>
+const pathField = (kind: FileKind) =>
   z
     .string()
     .trim()
     .transform((v, ctx) => {
-      if (v === "") {
-        if (required) ctx.addIssue({ code: "custom", message: "Upload the sheet music PDF." });
-        return null;
-      }
+      if (v === "") return null;
       if (!isPiecePath(v, kind)) {
         ctx.addIssue({ code: "custom", message: "That upload didn't finish. Choose the file again." });
         return z.NEVER;
@@ -151,15 +182,24 @@ const pathField = (kind: FileKind, required: boolean) =>
 
 export const pieceSchema = z.object({
   id: z.union([z.literal("").transform(() => null), z.uuid()]).optional().transform((v) => v ?? null),
-  title: z.string().trim().min(1, { message: "Give the piece a title." }).max(200, { message: "Use 200 characters or fewer." }),
+  title: z.string().trim().min(1, { message: "Give the lesson a title." }).max(200, { message: "Use 200 characters or fewer." }),
   composer: optionalText(200),
   instrument: z.enum(INSTRUMENTS, { message: "Choose the instrument." }),
-  difficulty: z.enum(DIFFICULTIES, { message: "Choose the difficulty." }),
+  difficulty: z.union([z.literal("").transform(() => null), z.enum(DIFFICULTIES)], { message: "Choose the difficulty." }),
   description: optionalText(2000),
-  pdfPath: pathField("pdf", true),
-  audioPath: pathField("audio", false),
+  body: optionalText(20000),
+  tags: z.string().max(400).transform(parseTags),
+  sortOrder: z.union([z.literal("").transform(() => 0), z.coerce.number().int().min(0).max(9999)], {
+    message: "Use a number from 0 to 9999.",
+  }),
+  pdfPath: pathField("pdf"),
+  audioPath: pathField("audio"),
   demoVideoUrl: youtubeField,
   backingVideoUrl: youtubeField,
+}).superRefine((v, ctx) => {
+  if (!v.pdfPath && !v.body && !v.demoVideoUrl && !v.backingVideoUrl && !v.audioPath) {
+    ctx.addIssue({ code: "custom", path: ["body"], message: "Add lesson text, a PDF, a video or a backing track." });
+  }
 });
 export type PieceInput = z.output<typeof pieceSchema>;
 
@@ -172,3 +212,13 @@ export const assignSchema = z.object({
 });
 
 export const unassignSchema = z.object({ assignmentId: z.uuid(), pieceId: z.uuid(), studentId: z.uuid() });
+
+/** "all" = every student; otherwise a plan id. */
+export const ALL_STUDENTS = "all";
+
+export const assignGroupSchema = z.object({
+  pieceId: z.uuid({ message: "Something went wrong. Refresh and try again." }),
+  target: z.union([z.literal(ALL_STUDENTS), z.coerce.number().int().min(1).max(32767)], { message: "Choose a plan, or all students." }),
+});
+
+export const unassignGroupSchema = z.object({ assignmentId: z.uuid(), pieceId: z.uuid() });

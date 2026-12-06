@@ -1,7 +1,6 @@
 import "server-only";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
-import { trackFor, type Track } from "./rules";
 
 export type StudentStatus = "lead" | "trial" | "active" | "paused" | "payment_pending" | "recheck" | "inactive";
 
@@ -12,7 +11,6 @@ export interface FamilyStudent {
   programId: number | null;
   programName: string | null;
   instrument: string | null;
-  track: Track;
   grade: string | null;
   level: string | null;
   goals: string | null;
@@ -59,7 +57,6 @@ export const getFamily = cache(async (): Promise<{ ok: true; data: Family } | { 
         programId: s.program_id,
         programName: s.programs?.name ?? null,
         instrument: s.programs?.instrument ?? null,
-        track: trackFor(s.programs?.instrument),
         grade: s.grade,
         level: s.level,
         goals: s.goals,

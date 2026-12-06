@@ -15,6 +15,10 @@ insert into public.students (id, full_name, household_id, status) values
   ('00000000-0000-0000-0000-0000000005b1', 'SM Kid', '00000000-0000-0000-0000-0000000005f1', 'active'),
   ('00000000-0000-0000-0000-0000000005b2', 'SM Other Kid', '00000000-0000-0000-0000-0000000005f2', 'active');
 
+-- Start from an empty library (the getting-started lessons are seeded by a later migration).
+delete from public.sheet_music;
+delete from private.sheet_music_counters;
+
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000ad51', true);
 insert into public.sheet_music (id, title, instrument, difficulty, pdf_path, backing_audio_path, demo_video_url) values

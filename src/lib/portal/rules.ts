@@ -46,20 +46,6 @@ export function isInviteToken(value: string | null | undefined): value is string
 
 export const INVITE_COOKIE = "nxd_invite";
 
-/** Getting-started tracks: which program instruments map to which track. */
-export const TRACKS = ["guitar", "keyboard", "vocals"] as const;
-export type Track = (typeof TRACKS)[number];
-export const TRACK_LABEL: Record<Track, string> = { guitar: "Guitar", keyboard: "Piano / keyboard", vocals: "Vocals" };
-
-export function isTrack(value: string | null | undefined): value is Track {
-  return (TRACKS as readonly string[]).includes(value ?? "");
-}
-
-/** The track for a student's instrument, falling back to guitar. */
-export function trackFor(instrument: string | null | undefined): Track {
-  return isTrack(instrument) ? instrument : "guitar";
-}
-
 /** Errors raised by the portal database functions, in plain language. */
 const PORTAL_MESSAGES: Record<string, string> = {
   forbidden: "You can only do this for students in your family. Refresh and try again.",

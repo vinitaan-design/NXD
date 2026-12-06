@@ -177,10 +177,7 @@ export async function toggleLesson(_prev: FormState, formData: FormData): Promis
   if (!parsed.ok) return parsed.state;
   const v = parsed.data;
   const supabase = await createClient();
-  const { error } =
-    v.done === "1"
-      ? await supabase.from("lesson_progress").upsert({ student_id: v.studentId, lesson_id: v.lessonId }, { ignoreDuplicates: true })
-      : await supabase.from("lesson_progress").delete().eq("student_id", v.studentId).eq("lesson_id", v.lessonId);
+  const { error } = await supabase.rpc("set_lesson_done", { p_sheet_music_id: v.lessonId, p_student_id: v.studentId, p_done: v.done === "1" });
   if (error) return fail("Couldn't save your progress. Try again.");
   revalidatePath("/portal", "layout");
   return ok(v.done === "1" ? "Marked complete. Nice work!" : "Marked as not done.");
