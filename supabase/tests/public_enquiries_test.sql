@@ -58,6 +58,16 @@ do $$ begin
 exception when others then assert sqlerrm = 'rate_limited', sqlerrm;
 end $$;
 
+-- The same email (any case) is throttled too, even from different phones.
+select public.submit_enquiry('contact', 'Mail', '+91 90000 00011', 'Same@Example.com', null, null, null, 'one');
+select public.submit_enquiry('contact', 'Mail', '+91 90000 00012', 'same@example.com', null, null, null, 'two');
+select public.submit_enquiry('contact', 'Mail', '+91 90000 00013', 'SAME@example.com', null, null, null, 'three');
+do $$ begin
+  perform public.submit_enquiry('contact', 'Mail', '+91 90000 00014', 'same@EXAMPLE.com', null, null, null, 'four');
+  raise exception 'expected rate_limited for email';
+exception when others then assert sqlerrm = 'rate_limited', sqlerrm;
+end $$;
+
 reset role;
 
 do $$

@@ -13,7 +13,7 @@
 -- ---------------------------------------------------------------------------
 create index if not exists leads_created_at_idx on public.leads (created_at desc);
 create index if not exists leads_phone_recent_idx on public.leads (phone, created_at desc) where phone is not null;
-create index if not exists leads_email_recent_idx on public.leads (email, created_at desc) where email is not null;
+create index if not exists leads_email_recent_idx on public.leads (lower(email::text), created_at desc) where email is not null;
 
 create or replace function public.submit_enquiry(
   p_kind           text,
@@ -66,9 +66,10 @@ begin
   end if;
 
   -- Throttle: 3 per phone or email in 10 minutes, 60 site-wide in 10 minutes.
+  -- (citext operators are not on this function's empty search_path, so compare lower(text).)
   if (select count(*) from public.leads l
        where l.created_at > now() - interval '10 minutes'
-         and (l.phone = v_phone or (v_email is not null and l.email = v_email::extensions.citext))) >= 3
+         and (l.phone = v_phone or (v_email is not null and lower(l.email::text) = v_email))) >= 3
      or (select count(*) from public.leads l where l.created_at > now() - interval '10 minutes') >= 60 then
     raise exception 'rate_limited' using errcode = 'P0001';
   end if;
