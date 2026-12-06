@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 export const metadata: Metadata = { title: "Admin" };
 
 const nf = new Intl.NumberFormat("en-IN");
+const inr = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
 
 async function Kpis() {
   await requireAdmin();
@@ -38,6 +39,58 @@ async function Kpis() {
         </Card>
       ))}
     </div>
+  );
+}
+
+async function Attention() {
+  await requireAdmin();
+  const supabase = await createClient();
+  const now = new Date();
+  const week = new Date(now.getTime() + 7 * 864e5).toISOString();
+  const [open, unmarked, requests, upcoming, noSlot] = await Promise.all([
+    supabase.from("invoices").select("amount_inr, discount_inr, payment_allocations(amount_inr)").in("status", ["open", "partially_paid"]),
+    supabase.from("classes").select("id", { count: "exact", head: true }).eq("status", "scheduled").lt("starts_at", now.toISOString()),
+    supabase.from("reschedule_requests").select("id", { count: "exact", head: true }).eq("status", "pending"),
+    supabase.from("classes").select("id", { count: "exact", head: true }).eq("status", "scheduled").gte("starts_at", now.toISOString()).lt("starts_at", week),
+    supabase.from("students").select("id, student_slots(id)").eq("status", "active"),
+  ]);
+  if (open.error || unmarked.error || requests.error || upcoming.error) {
+    return <ErrorState title="To-dos didn't load">Refresh the page to try again.</ErrorState>;
+  }
+  const due = open.data.reduce(
+    (sum, i) => sum + Math.max(0, i.amount_inr - i.discount_inr - i.payment_allocations.reduce((s, a) => s + a.amount_inr, 0)),
+    0,
+  );
+  const withoutSlot = (noSlot.data ?? []).filter((s) => s.student_slots.length === 0).length;
+  const items = [
+    { n: open.data.length, text: `invoice${open.data.length === 1 ? "" : "s"} waiting for payment (${inr.format(Math.round(due))})`, href: "/admin/payments" },
+    { n: unmarked.count ?? 0, text: "past classes to mark", href: "/admin/schedule" },
+    { n: requests.count ?? 0, text: "reschedule requests", href: "/admin/schedule" },
+    { n: withoutSlot, text: "active students without a weekly slot", href: "/admin/students" },
+  ];
+  return (
+    <Card className="stack">
+      <div className="row between">
+        <h3>Needs attention</h3>
+        <span className="muted small">{upcoming.count ?? 0} classes in the next 7 days</span>
+      </div>
+      <div className="list">
+        {items.map((item) => (
+          <div key={item.text} className="li">
+            <span>
+              <b className="mono">{nf.format(item.n)}</b> {item.text}
+            </span>
+            {item.n ? (
+              <LinkButton href={item.href} size="sm">
+                Open
+              </LinkButton>
+            ) : (
+              <span className="muted small">All clear</span>
+            )}
+          </div>
+        ))}
+      </div>
+    </Card>
   );
 }
 
@@ -82,9 +135,14 @@ export default function AdminHome() {
           <div className="eyebrow">Music Lessons by NXD</div>
           <h2 style={{ marginTop: 4 }}>School overview</h2>
         </div>
-        <LinkButton href="/admin/access" variant="default">
-          Manage admin access
-        </LinkButton>
+        <div className="row" style={{ gap: 8 }}>
+          <LinkButton href="/admin/access" variant="default">
+            Manage admin access
+          </LinkButton>
+          <LinkButton href="/admin/schedule" variant="primary">
+            Open schedule
+          </LinkButton>
+        </div>
       </div>
       <Suspense fallback={<PaneSkeleton cards={4} />}>
         <Kpis />
@@ -93,13 +151,9 @@ export default function AdminHome() {
         <Suspense fallback={<PaneSkeleton cards={0} />}>
           <RecentSignups />
         </Suspense>
-        <Card className="stack">
-          <h3>Coming next</h3>
-          <p className="muted small">
-            Students and families, payments, plans and pricing, and the class schedule arrive in phase 3, so you can run the
-            school from here.
-          </p>
-        </Card>
+        <Suspense fallback={<PaneSkeleton cards={0} />}>
+          <Attention />
+        </Suspense>
       </div>
     </>
   );
