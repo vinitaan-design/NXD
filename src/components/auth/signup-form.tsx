@@ -2,7 +2,7 @@
 
 import { signUp } from "@/lib/auth/actions";
 import { SIGNUP_INSTRUMENTS } from "@/lib/auth/schemas";
-import { InputField, SelectField } from "@/components/ui/field";
+import { CheckboxGroupField, InputField } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { FormMessage } from "@/components/form-message";
 import { useFormAction } from "@/components/use-form-action";
@@ -42,15 +42,14 @@ export function SignupForm({ defaultInstrument }: { defaultInstrument?: string }
         required
         error={errors?.email}
       />
-      <SelectField
+      <CheckboxGroupField
         id="instrument"
         name="instrument"
-        defaultValue={values?.instrument ?? defaultInstrument}
-        label="Instrument"
+        legend="Instruments"
+        hint="Choose one or more."
         options={SIGNUP_INSTRUMENTS}
-        placeholder="Choose an instrument"
-        required
-        error={errors?.instrument}
+        defaultValues={values?.instrument ? values.instrument.split(",") : defaultInstrument ? [defaultInstrument] : []}
+        error={errors?.instruments}
       />
       <InputField
         id="password"

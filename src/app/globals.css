@@ -164,6 +164,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .field input[aria-invalid="true"], .field select[aria-invalid="true"] { border-color: var(--bad); }
 .field .hint { font-size: 0.8rem; color: var(--muted); }
 .field .error { font-size: 0.8rem; color: var(--bad); font-weight: 500; }
+.check-group { border: 0; padding: 0; margin: 0; }
+.check-group legend { font-size: 0.85rem; font-weight: 600; padding: 0; margin-bottom: 6px; }
+.check-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-2); }
+.field .check-tile { font-weight: 500; font-size: 0.9rem; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 0 12px; background: var(--surface); cursor: pointer; }
+.field .check-tile input { width: 18px; height: 18px; min-height: 0; padding: 0; flex: none; accent-color: var(--brand); }
+.check-tile:has(input:checked) { border-color: var(--brand); background: var(--brand-soft); }
+.check-tile:has(input:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; }
+.check-group[aria-invalid="true"] .check-tile { border-color: var(--bad); }
 .fgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-3); }
 .divider { display: flex; align-items: center; gap: var(--space-3); color: var(--muted); font-size: 0.8rem; }
 .divider::before, .divider::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
