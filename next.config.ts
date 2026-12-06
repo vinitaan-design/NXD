@@ -15,7 +15,12 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   images: {
-    remotePatterns: [{ protocol: "https", hostname: "i.ytimg.com", pathname: "/vi/**" }, ...supabaseImagePattern()],
+    remotePatterns: [
+      { protocol: "https", hostname: "i.ytimg.com", pathname: "/vi/**" },
+      // Teacher and founder photos already published on the school's current website.
+      { protocol: "https", hostname: "musiclessonsbynxd.com", pathname: "/assets/images/**" },
+      ...supabaseImagePattern(),
+    ],
   },
 };
 

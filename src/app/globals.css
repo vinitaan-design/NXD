@@ -403,3 +403,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .pdf-pages-host canvas { display: block; background: #fff; border-radius: 4px; box-shadow: 0 1px 3px rgb(0 0 0 / 0.15); }
 .song { font-family: var(--font-mono); font-size: 0.95rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
 @media print { .autoscroll-pane, .pdf-pages-host { display: none !important; } }
+
+/* Founder story on the team page */
+.founder { display: grid; gap: 24px; align-items: start; }
+.founder-photo { width: 100%; max-width: 240px; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 12px; }
+@media (min-width: 720px) { .founder { grid-template-columns: 240px 1fr; } }

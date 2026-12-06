@@ -20,6 +20,7 @@ const INSTRUMENT_LABEL: Record<string, string> = {
   vocals: "Vocals",
   ukulele: "Ukulele",
   drums: "Drums",
+  theory: "Music theory",
 };
 
 function TeacherCard({ teacher, detailed }: { teacher: TeamMember; detailed: boolean }) {
