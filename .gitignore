@@ -2,3 +2,28 @@
 backfill.sql
 review.csv
 *.xlsx
+
+# dependencies
+/node_modules
+
+# next.js
+/.next/
+/out/
+/build
+/coverage
+
+# misc
+.DS_Store
+*.pem
+npm-debug.log*
+
+# env files (keep the example)
+.env*
+!.env.example
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
