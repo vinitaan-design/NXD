@@ -6,7 +6,7 @@ import { Chip } from "@/components/ui/chip";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { SESSION_MINUTES_DEFAULT } from "@/lib/public/copy";
 import { getPlans, PUBLIC_TAGS } from "@/lib/public/content";
-import { formatInr, periodLabel, planFeatures, priceView, sortPlans, type PublicPlan } from "@/lib/public/pricing";
+import { formatInr, periodLabel, planBlurb, planFeatures, priceView, sortPlans, type PublicPlan } from "@/lib/public/pricing";
 
 function dateLabel(iso: string): string {
   return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
@@ -45,6 +45,7 @@ function PlanCard({ plan, now }: { plan: PublicPlan; now: Date }) {
           {price.isBeta && price.betaEndsAt ? ` · beta price until ${dateLabel(price.betaEndsAt)}` : null}
         </p>
       </div>
+      <p className="muted small">{planBlurb(plan)}</p>
       <ul>
         {planFeatures(plan, SESSION_MINUTES_DEFAULT).map((f) => (
           <li key={f}>{f}</li>
@@ -52,11 +53,11 @@ function PlanCard({ plan, now }: { plan: PublicPlan; now: Date }) {
       </ul>
       {isFree ? (
         <LinkButton href="/signup" block>
-          Create a free account
+          Create free account
         </LinkButton>
       ) : (
-        <LinkButton href={`/book-trial?plan=${encodeURIComponent(plan.slug)}`} variant={plan.isPopular ? "primary" : "default"} block>
-          Start with a free trial
+        <LinkButton href={`/signup?plan=${encodeURIComponent(plan.slug)}`} variant={plan.isPopular ? "primary" : "default"} block>
+          Choose {plan.name}
         </LinkButton>
       )}
     </Card>
@@ -108,7 +109,7 @@ export async function PlanGrid() {
         ) : null}
       </div>
       <p className="muted small">
-        Prices in Indian rupees, paid monthly in advance. The first class is a free trial with no commitment. See the{" "}
+        Switch or cancel any time from your portal. The first class is a free trial with no commitment. See the{" "}
         <Link href="/refunds">refund and cancellation policy</Link>.
       </p>
     </div>

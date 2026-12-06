@@ -54,6 +54,7 @@ export async function submitContactMessage(_prev: FormState, formData: FormData)
     p_name: v.name,
     p_phone: v.phone,
     p_email: v.email || undefined,
+    p_instrument: v.instrument || undefined,
     p_message: v.message,
   });
   if (error) {

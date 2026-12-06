@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatInr, isBetaActive, periodLabel, planFeatures, priceView, sortPlans, type PublicPlan } from "./pricing";
+import { formatInr, isBetaActive, periodLabel, planBlurb, planFeatures, priceView, sortPlans, type PublicPlan } from "./pricing";
 
 const base: PublicPlan = {
   slug: "one-on-one-4",
@@ -63,11 +63,14 @@ describe("labels and features", () => {
   });
   it("derives features from the plan's rules", () => {
     expect(planFeatures(base, 30)).toEqual([
-      "4 private classes a month, 30 min each",
+      "4 private classes a month, 30 min (45 min on request)",
       "A fixed weekly slot with your teacher",
       "Reschedule 1 class a month with 24 h notice",
     ]);
-    expect(planFeatures({ ...base, sessionsPerMonth: 8, reschedulesPerMonth: 2 }, 45)[2]).toBe("Reschedule 2 classes a month with 24 h notice");
+    const eight = { ...base, sessionsPerMonth: 8, reschedulesPerMonth: 2 };
+    expect(planFeatures(eight, 30).slice(1)).toEqual(["Two fixed weekly slots", "Reschedule 2 classes a month with 24 h notice"]);
+    expect(planBlurb(base)).toBe("One private class a week.");
+    expect(planBlurb(eight)).toBe("Twice a week, for faster progress.");
   });
   it("puts the free plan first and packs after monthly plans", () => {
     const plans = [

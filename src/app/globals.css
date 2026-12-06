@@ -306,8 +306,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .footer-brand { color: var(--ink); font-family: var(--font-display); font-size: 1.05rem; }
 .footer-h { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink); margin-bottom: var(--space-2); font-family: var(--font-body); }
 .footer ul { list-style: none; margin: 0; padding: 0; }
-.show-xs { display: none; }
-@media (max-width: 420px) { .hide-xs { display: none; } .show-xs { display: inline; } }
 
 /* Admin: enquiries and reviews */
 .select-sm { border: 1px solid var(--line); background: var(--surface); border-radius: var(--radius-sm); padding: 6px 10px; min-height: 36px; }
@@ -315,3 +313,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .check input { width: 18px; height: 18px; }
 .lead-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.85rem; color: var(--muted); }
 .lead-msg { margin-top: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Prototype-matched home sections */
+.inst ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 0.92rem; }
+.inst-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--brand); }
+.feed { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.feed span { aspect-ratio: 1; border-radius: 8px; background: var(--sunk); display: grid; place-items: center; font-size: 0.75rem; color: var(--muted); text-align: center; padding: 6px; }
+.feed span:nth-child(3n + 1) { background: var(--brand-soft); color: var(--brand); }

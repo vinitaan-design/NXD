@@ -56,6 +56,7 @@ export const contactSchema = z.object({
   name,
   phone,
   email: optionalEmail,
+  instrument: z.union([z.literal(""), z.enum(values(TRIAL_INSTRUMENTS))]).optional(),
   message: z.string().trim().min(5, { message: "Write a short message." }).max(2000, { message: "Use 2,000 characters or fewer." }),
   company: honeypot,
 });

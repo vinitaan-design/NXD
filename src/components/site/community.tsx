@@ -2,34 +2,45 @@ import { LinkButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { PublicSettings } from "@/lib/public/content";
 
-/** Free plan entry point: the NXD WhatsApp community. Falls back to the chat link until a group invite is set. */
+/** Free plan entry point: the NXD Tribe WhatsApp group. Falls back to the chat link until a group invite is set. */
 export function WhatsAppGroupCard({ settings }: { settings: PublicSettings }) {
   const href = settings.whatsappGroupUrl ?? settings.whatsappUrl;
   return (
     <Card className="stack wa">
-      <h3>Join the free WhatsApp community</h3>
-      <p>Practice tips, class news and open jam announcements. Free for everyone, students or not.</p>
-      <div>
+      <div className="eyebrow" style={{ color: "var(--good)" }}>
+        WhatsApp
+      </div>
+      <h2 className="h3">Join the NXD Tribe practice group</h2>
+      <p className="small">Daily practice prompts, batch announcements and a place to share your progress.</p>
+      <div className="row">
         <LinkButton href={href} external variant="brand">
-          {settings.whatsappGroupUrl ? "Join the WhatsApp group" : "Ask to join on WhatsApp"}
+          {settings.whatsappGroupUrl ? "Join the group" : "Ask to join on WhatsApp"}
         </LinkButton>
+        {settings.contact.whatsappNumber ? <span className="mono small">{settings.contact.whatsappNumber}</span> : null}
       </div>
     </Card>
   );
 }
 
-/** Instagram follow card. Shown only once an admin has set the profile link. */
+/** Instagram card. Links to the profile once an admin sets it; a live grid needs a Meta access token (later). */
 export function InstagramCard({ url }: { url: string | null }) {
-  if (!url) return null;
   return (
     <Card className="stack">
-      <h3>Follow us on Instagram</h3>
-      <p className="muted">Short clips from classes, student milestones and practice reels.</p>
-      <div>
-        <LinkButton href={url} external>
-          Open Instagram
-        </LinkButton>
+      <div className="row between">
+        <h2 className="h3">Instagram</h2>
+        {url ? (
+          <LinkButton href={url} external size="sm">
+            Follow us
+          </LinkButton>
+        ) : null}
       </div>
+      <p className="muted small">Short clips from classes, student milestones and practice reels.</p>
+      <div className="feed" aria-hidden="true">
+        {["Reels", "Batch jams", "Practice tips", "Student of the month", "Exam results", "Behind the scenes"].map((label) => (
+          <span key={label}>{label}</span>
+        ))}
+      </div>
+      {url ? null : <p className="muted small">Our Instagram link is coming soon.</p>}
     </Card>
   );
 }

@@ -19,13 +19,12 @@ export const DEFAULT_HOME_COPY: HomeCopy = {
   heroEyebrow: "Guitar · Piano · Vocals · Live online",
   heroTitle: "Play the songs you love, starting in week one.",
   heroSubtitle:
-    "Live online music lessons with certified teachers who have taught for 10 to 35 years. One-on-one or in small batches, for kids from age 4 and for adults.",
+    "Live online guitar, piano and vocal lessons with working musicians. Learn one-on-one or in small batches, at times that fit around school and work.",
   announcement: null,
   proof: [
     { value: "4", label: "certified teachers" },
     { value: "10–35 yrs", label: "teaching experience each" },
-    { value: "Age 4+", label: "kids and adults welcome" },
-    { value: "100%", label: "live online classes" },
+    { value: "Grades 1–8", label: "Trinity & Rockschool prep" },
   ],
 };
 
@@ -37,26 +36,25 @@ export function mergeHomeCopy(override: unknown): HomeCopy {
   return { ...DEFAULT_HOME_COPY, ...clean };
 }
 
+/** Instrument cards on the home page (prototype copy). */
 export const INSTRUMENTS = [
   {
     key: "guitar",
     name: "Guitar",
-    text: "Acoustic, electric and classical. Chords and strumming first, then songs, scales and grade exams.",
+    text: "Acoustic, electric and fingerstyle. Open chords in week one, barre chords by month three.",
+    points: ["Chords, strumming and first songs", "Pentatonic and lead basics", "Rockschool Grades 1–8"],
   },
   {
     key: "keyboard",
-    name: "Piano and keyboard",
-    text: "Read music while playing pieces you know. Technique, chords and exam preparation when you want it.",
+    name: "Piano",
+    text: "Classical and contemporary. Learn to read music while playing pieces you know.",
+    points: ["Posture and five-finger positions", "Sight-reading from week two", "Trinity Grades 1–8"],
   },
   {
     key: "vocals",
     name: "Vocals",
-    text: "Western vocals: breath support, pitch, range and confidence singing in front of others.",
-  },
-  {
-    key: "more",
-    name: "Ukulele, drums and theory",
-    text: "Ukulele and drums for beginners, plus music theory and playing by ear alongside any instrument.",
+    text: "Hindustani and Western. Breath support, pitch and confidence on the mic.",
+    points: ["Sargam and alankars", "Chest, head and mixed voice", "Performance and mic technique"],
   },
 ] as const;
 

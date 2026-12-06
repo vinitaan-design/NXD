@@ -5,13 +5,15 @@ import { Section } from "@/components/site/section";
 import { PlanGrid } from "@/components/site/plan-grid";
 import { TeamGrid } from "@/components/site/team-grid";
 import { ClientVideos, TestimonialGrid } from "@/components/site/testimonials";
-import { ShowcaseGrid, YouTubeChannel } from "@/components/site/showcase-grid";
+import { ShowcaseGrid, YouTubeCard } from "@/components/site/showcase-grid";
 import { InstagramCard, WhatsAppGroupCard } from "@/components/site/community";
 import { SectionSkeleton } from "@/components/site/section-skeleton";
+import { ContactForm } from "@/components/site/enquiry-forms";
 import { SchoolJsonLd } from "@/components/site/json-ld";
 import { INSTRUMENTS } from "@/lib/public/copy";
 import { getHomeCopy, getPublicSettings } from "@/lib/public/content";
 import { siteUrl } from "@/lib/public/site-url";
+import { channelUrl } from "@/lib/public/youtube";
 
 const NOTES: readonly [number, number, boolean][] = [
   [60, 90, false], [110, 80, false], [160, 70, true], [210, 80, false], [270, 100, false],
@@ -34,11 +36,6 @@ function StaffArt() {
   );
 }
 
-const STEPS = [
-  { title: "Book a free trial", text: "Tell us the instrument, the student's age and a good time. It takes a minute." },
-  { title: "Meet your teacher", text: "A live class on Google Meet. Your teacher checks your level and sets a first goal." },
-  { title: "Pick a plan", text: "Join a small batch or book 1-on-1 classes in a fixed weekly slot. Pay monthly." },
-] as const;
 
 export default async function HomePage() {
   const [copy, settings] = await Promise.all([getHomeCopy(), getPublicSettings()]);
@@ -84,43 +81,31 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <Section id="lessons" eyebrow="Lessons" title="Pick an instrument. Start with a free class.">
-        <div className="grid g4">
+      <Section
+        id="lessons"
+        eyebrow="Lessons"
+        title="Pick an instrument. Start free."
+        intro={<p>Every plan opens with our getting-started lessons, so you can try the method before booking live classes.</p>}
+      >
+        <div className="grid g3">
           {INSTRUMENTS.map((inst) => (
             <Card key={inst.key} className="stack inst">
               <h3>{inst.name}</h3>
               <p className="muted">{inst.text}</p>
+              <ul>
+                {inst.points.map((point) => (
+                  <li key={point}>{point}</li>
+                ))}
+              </ul>
               <div className="inst-cta">
-                <LinkButton href={inst.key === "more" ? "/book-trial" : `/book-trial?instrument=${inst.key}`} size="sm">
-                  Try {inst.key === "more" ? "a class" : inst.name.toLowerCase().split(" ")[0]} free
-                </LinkButton>
+                <LinkButton href={`/signup?instrument=${inst.key}`}>Start {inst.name.toLowerCase()} free</LinkButton>
               </div>
             </Card>
           ))}
         </div>
       </Section>
 
-      <Section id="how" eyebrow="How it works" title="From first message to first song">
-        <ol className="steps">
-          {STEPS.map((s, i) => (
-            <li key={s.title} className="card stack">
-              <span className="step-n" aria-hidden="true">
-                {i + 1}
-              </span>
-              <h3>{s.title}</h3>
-              <p className="muted">{s.text}</p>
-            </li>
-          ))}
-        </ol>
-      </Section>
-
-      <Section id="plans" eyebrow="Plans" title="Simple monthly plans" action={<LinkButton href="/pricing" variant="ghost">Compare plans</LinkButton>}>
-        <Suspense fallback={<SectionSkeleton cards={4} />}>
-          <PlanGrid />
-        </Suspense>
-      </Section>
-
-      <Section id="reviews" eyebrow="Client feedback" title="What students and parents say">
+      <Section id="reviews" eyebrow="Client feedback" title="From our students and parents">
         <Suspense fallback={<SectionSkeleton cards={3} />}>
           <div className="stack" style={{ gap: 24 }}>
             <TestimonialGrid limit={6} />
@@ -129,44 +114,52 @@ export default async function HomePage() {
         </Suspense>
       </Section>
 
-      <Section id="team" eyebrow="Meet the team" title="Certified teachers who still perform" action={<LinkButton href="/team" variant="ghost">All teachers</LinkButton>}>
+      <Section id="showcase" eyebrow="Student showcase" title="Recent performances" action={<LinkButton href="/showcase" variant="ghost">See the showcase</LinkButton>}>
         <Suspense fallback={<SectionSkeleton cards={4} />}>
-          <TeamGrid limit={4} />
+          <ShowcaseGrid
+            limit={4}
+            empty={
+              <p className="muted">
+                Student performances will appear here soon. Meanwhile, see our latest videos on{" "}
+                <a href={channelUrl(settings.youtubeChannelId)} target="_blank" rel="noopener noreferrer">
+                  YouTube
+                </a>
+                .
+              </p>
+            }
+          />
         </Suspense>
       </Section>
 
-      <Section id="showcase" eyebrow="Student showcase" title="Hear our students play" action={<LinkButton href="/showcase" variant="ghost">See the showcase</LinkButton>}>
-        <div className="stack" style={{ gap: 24 }}>
-          <Suspense fallback={<SectionSkeleton cards={3} />}>
-            <ShowcaseGrid limit={3} />
-          </Suspense>
-          <YouTubeChannel channelId={settings.youtubeChannelId} />
-        </div>
+      <Section id="team" eyebrow="Meet the team" title="Working musicians who teach" action={<LinkButton href="/team" variant="ghost">All teachers</LinkButton>}>
+        <Suspense fallback={<SectionSkeleton cards={4} />}>
+          <TeamGrid />
+        </Suspense>
       </Section>
 
-      <Section id="community" eyebrow="Community" title="Learn with others between classes">
-        <div className="grid g2">
-          <WhatsAppGroupCard settings={settings} />
+      <Section id="plans" eyebrow="Subscriptions" title="Plans in rupees, billed monthly" action={<LinkButton href="/pricing" variant="ghost">Plan details and FAQ</LinkButton>}>
+        <Suspense fallback={<SectionSkeleton cards={4} />}>
+          <PlanGrid />
+        </Suspense>
+      </Section>
+
+      <section className="sec" aria-label="YouTube and Instagram">
+        <div className="wrap grid g2">
+          <YouTubeCard channelId={settings.youtubeChannelId} />
           <InstagramCard url={settings.instagramUrl} />
         </div>
-      </Section>
+      </section>
 
-      <section className="sec cta-band" aria-labelledby="cta-title">
-        <div className="wrap row between">
-          <div>
-            <h2 id="cta-title">Ready to play?</h2>
-            <p className="muted" style={{ marginTop: 6 }}>
-              Your first class is free. Questions first? We reply within one working day.
-            </p>
-          </div>
-          <div className="row">
-            <LinkButton href="/book-trial" variant="primary" size="lg">
-              Book a free trial class
-            </LinkButton>
-            <LinkButton href="/contact" size="lg">
-              Contact us
-            </LinkButton>
-          </div>
+      <section className="sec" id="contact" aria-labelledby="contact-title">
+        <div className="wrap grid g2">
+          <WhatsAppGroupCard settings={settings} />
+          <Card className="stack">
+            <h2 id="contact-title" className="h3">
+              Send us a message
+            </h2>
+            <p className="muted small">We reply on WhatsApp within a working day.</p>
+            <ContactForm whatsappUrl={settings.whatsappUrl} compact />
+          </Card>
         </div>
       </section>
     </>

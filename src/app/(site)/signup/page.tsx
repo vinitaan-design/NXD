@@ -1,12 +1,25 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { Card } from "@/components/ui/card";
 import { GoogleButton } from "@/components/auth/google-button";
 import { SignupForm } from "@/components/auth/signup-form";
+import { SIGNUP_INSTRUMENTS } from "@/lib/auth/schemas";
 
 export const metadata: Metadata = { title: "Create your account" };
 
-export default function SignupPage() {
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+const INSTRUMENTS: readonly string[] = SIGNUP_INSTRUMENTS.map((i) => i.value);
+
+/** Preselects the instrument chosen on the home page (?instrument=guitar). */
+async function SignupFormWithDefaults({ searchParams }: { searchParams: SearchParams }) {
+  const { instrument } = await searchParams;
+  const value = typeof instrument === "string" && INSTRUMENTS.includes(instrument) ? instrument : undefined;
+  return <SignupForm defaultInstrument={value} />;
+}
+
+export default function SignupPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <div className="wrap">
       <div className="auth" style={{ maxWidth: 560 }}>
@@ -20,7 +33,9 @@ export default function SignupPage() {
         <Card className="stack">
           <GoogleButton label="Sign up with Google" />
           <div className="divider">or with email</div>
-          <SignupForm />
+          <Suspense fallback={<SignupForm />}>
+            <SignupFormWithDefaults searchParams={searchParams} />
+          </Suspense>
         </Card>
         <p className="small muted">
           Already have an account? <Link href="/login">Log in</Link>

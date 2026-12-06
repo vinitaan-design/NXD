@@ -66,27 +66,36 @@ export function periodLabel(months: number): string {
   return `for ${months} months`;
 }
 
-/** Plain-language features derived from the plan's own rules. */
+/** One-line summary under the plan name (prototype copy), derived from the plan's rules. */
+export function planBlurb(plan: PublicPlan): string {
+  switch (plan.type) {
+    case "free":
+      return "Try the method before you commit.";
+    case "batch":
+      return "Small live groups of up to 6 students.";
+    case "one_on_one":
+      return plan.sessionsPerMonth > 4 ? "Twice a week, for faster progress." : "One private class a week.";
+  }
+}
+
+/** Plan features (prototype copy), filled in from the plan's own rules. */
 export function planFeatures(plan: PublicPlan, sessionMinutes: number): string[] {
   switch (plan.type) {
     case "free":
-      return [
-        "Getting-started lessons for guitar, piano and vocals",
-        "The school calendar, view only",
-        "The NXD WhatsApp community",
-      ];
+      return ["Getting-started lessons for guitar, piano and vocals", "School calendar (view only)", "WhatsApp practice community"];
     case "batch": {
-      const classes = plan.sessionsPerMonth > 0 ? `${plan.sessionsPerMonth} live group classes a month` : "Live small-group classes every week";
-      return [classes, "A fixed batch timetable", "Class notes from your teacher"];
+      const classes = plan.sessionsPerMonth > 0 ? `${plan.sessionsPerMonth} live group classes a month` : "Live group classes every week";
+      return [classes, "Small groups of up to 6", "Class notes from your teacher"];
     }
     case "one_on_one": {
+      const n = plan.sessionsPerMonth;
       const features = [
-        `${plan.sessionsPerMonth} private classes a month, ${sessionMinutes} min each`,
-        plan.sessionsPerMonth > 4 ? "Fixed weekly slots with your teacher" : "A fixed weekly slot with your teacher",
+        `${n} private classes a month, ${sessionMinutes} min (45 min on request)`,
+        n > 4 ? "Two fixed weekly slots" : "A fixed weekly slot with your teacher",
       ];
       if (plan.reschedulesPerMonth > 0) {
-        const n = plan.reschedulesPerMonth;
-        features.push(`Reschedule ${n} ${n === 1 ? "class" : "classes"} a month with ${plan.rescheduleNoticeHours} h notice`);
+        const r = plan.reschedulesPerMonth;
+        features.push(`Reschedule ${r} ${r === 1 ? "class" : "classes"} a month with ${plan.rescheduleNoticeHours} h notice`);
       }
       return features;
     }

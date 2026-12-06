@@ -118,7 +118,7 @@ export function TrialForm({ whatsappUrl, defaultInstrument }: { whatsappUrl: str
   );
 }
 
-export function ContactForm({ whatsappUrl }: { whatsappUrl: string }) {
+export function ContactForm({ whatsappUrl, compact = false }: { whatsappUrl: string; compact?: boolean }) {
   const { state, pending, formProps } = useFormAction(submitContactMessage);
   if (state.status === "success") return <Success message={state.message} whatsappUrl={whatsappUrl} />;
   const errors = state.status === "error" ? state.fieldErrors : undefined;
@@ -141,8 +141,28 @@ export function ContactForm({ whatsappUrl }: { whatsappUrl: string }) {
           error={errors?.phone}
         />
       </div>
-      <InputField id="contact-email" name="email" type="email" label="Email (optional)" autoComplete="email" defaultValue={values?.email} error={errors?.email} />
-      <TextAreaField id="contact-message" name="message" label="Your message" rows={5} required defaultValue={values?.message} error={errors?.message} />
+      <SelectField
+        id="contact-instrument"
+        name="instrument"
+        label="Interested in"
+        options={TRIAL_INSTRUMENTS}
+        placeholder="Choose an instrument (optional)"
+        defaultValue={values?.instrument}
+        error={errors?.instrument}
+      />
+      {compact ? null : (
+        <InputField id="contact-email" name="email" type="email" label="Email (optional)" autoComplete="email" defaultValue={values?.email} error={errors?.email} />
+      )}
+      <TextAreaField
+        id="contact-message"
+        name="message"
+        label="Message"
+        placeholder="Age, experience, preferred days…"
+        rows={compact ? 3 : 5}
+        required
+        defaultValue={values?.message}
+        error={errors?.message}
+      />
       <Honeypot />
       <SubmitButton pending={pending} pendingLabel="Sending…">
         Send message
