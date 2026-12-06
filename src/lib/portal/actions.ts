@@ -1,5 +1,7 @@
 "use server";
 
+import { pickChoice } from "@/lib/students/levels";
+import { getStudentLevels } from "@/lib/students/queries";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -28,10 +30,11 @@ export async function saveStudent(_prev: FormState, formData: FormData): Promise
   const supabase = await createClient();
   const { data: current, error: readError } = await supabase
     .from("students")
-    .select("program_id")
+    .select("program_id, grade, level")
     .eq("id", v.studentId)
     .maybeSingle();
   if (readError || !current) return fail("That student isn't in your family. Refresh the page.");
+  const choices = await getStudentLevels();
   const { data, error } = await supabase
     .from("students")
     .update({
@@ -39,7 +42,8 @@ export async function saveStudent(_prev: FormState, formData: FormData): Promise
       guardian_name: v.guardianName,
       contact_phone: v.contactPhone,
       age_band: v.ageBand,
-      level: v.level,
+      grade: pickChoice(v.grade, choices.grades, current.grade),
+      level: pickChoice(v.level, choices.levels, current.level),
       goals: v.goals,
       consent_showcase: v.consentShowcase,
       consent_recording: v.consentRecording,

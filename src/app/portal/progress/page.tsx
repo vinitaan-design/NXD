@@ -68,6 +68,7 @@ async function Progress({ searchParams }: { searchParams: SearchParams }) {
           <p className="muted small">
             {student.name}
             {student.programName ? ` · ${student.programName}` : ""}
+            {student.grade && student.grade !== "NA" ? ` · ${student.grade}` : ""}
             {student.level ? ` · ${student.level}` : ""}
             {firstClass ? ` · learning with NXD since ${fmtDate(firstClass)}` : ""}
           </p>

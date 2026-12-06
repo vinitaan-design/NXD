@@ -13,6 +13,7 @@ export interface FamilyStudent {
   programName: string | null;
   instrument: string | null;
   track: Track;
+  grade: string | null;
   level: string | null;
   goals: string | null;
   ageBand: string | null;
@@ -40,7 +41,7 @@ export const getFamily = cache(async (): Promise<{ ok: true; data: Family } | { 
     supabase
       .from("students")
       .select(
-        "id, full_name, status, program_id, level, goals, age_band, guardian_name, contact_phone, consent_showcase, consent_recording, created_at, programs(name, instrument)",
+        "id, full_name, status, program_id, grade, level, goals, age_band, guardian_name, contact_phone, consent_showcase, consent_recording, created_at, programs(name, instrument)",
       )
       .order("created_at", { ascending: true })
       .limit(20),
@@ -59,6 +60,7 @@ export const getFamily = cache(async (): Promise<{ ok: true; data: Family } | { 
         programName: s.programs?.name ?? null,
         instrument: s.programs?.instrument ?? null,
         track: trackFor(s.programs?.instrument),
+        grade: s.grade,
         level: s.level,
         goals: s.goals,
         ageBand: s.age_band,

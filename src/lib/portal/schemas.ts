@@ -11,7 +11,6 @@ const optional = (max: number, label = "this") =>
     .transform((v) => (v ? v : null));
 
 export const AGE_BANDS = ["4-7", "8-12", "13-17", "18+"] as const;
-export const LEVELS = ["Beginner", "Grade 1", "Grade 2", "Grade 3", "Grade 4", "Grade 5", "Grade 6+", "Intermediate", "Advanced"] as const;
 
 const programId = z
   .string()
@@ -37,7 +36,9 @@ export const studentEditSchema = z.object({
     .transform((v) => (v ? v : null))
     .refine((v) => v === null || /^\+?[0-9 ]{8,18}$/.test(v), { message: "Enter a WhatsApp number with country code, like +91 98765 43210." }),
   ageBand: z.enum([...AGE_BANDS, ""]).optional().transform((v) => (v ? v : null)),
-  level: z.enum([...LEVELS, ""]).optional().transform((v) => (v ? v : null)),
+  // Checked against the admin-editable choices in the action.
+  grade: optional(40, "the grade"),
+  level: optional(40, "the level"),
   goals: optional(1000, "goals"),
   programId,
   consentShowcase: z.literal("on").optional().transform(Boolean),

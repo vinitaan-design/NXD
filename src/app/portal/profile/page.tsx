@@ -8,7 +8,9 @@ import { requireStudent } from "@/lib/auth/dal";
 import { fmtDate } from "@/lib/admin/time";
 import { addStudent, saveAccount, saveStudent } from "@/lib/portal/actions";
 import { getFamily, type FamilyStudent } from "@/lib/portal/queries";
-import { AGE_BANDS, LEVELS } from "@/lib/portal/schemas";
+import { AGE_BANDS } from "@/lib/portal/schemas";
+import { toOptions, type StudentLevels } from "@/lib/students/levels";
+import { getStudentLevels } from "@/lib/students/queries";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Profile" };
@@ -25,7 +27,12 @@ const STATUS: Record<string, { label: string; tone: "good" | "warn" | "brand" | 
 
 type Option = { value: string; label: string };
 
-function StudentForm({ s, programs }: { s: FamilyStudent; programs: Option[] }) {
+/** The choices, plus the student's current value if an admin has since renamed or removed it. */
+function withCurrent(choices: readonly string[], current: string | null): Option[] {
+  return toOptions(current && !choices.includes(current) ? [...choices, current] : choices);
+}
+
+function StudentForm({ s, programs, choices }: { s: FamilyStudent; programs: Option[]; choices: StudentLevels }) {
   const canChangeInstrument = ["lead", "trial", "inactive"].includes(s.status);
   return (
     <ActionForm action={saveStudent} submitLabel="Save changes">
@@ -35,7 +42,8 @@ function StudentForm({ s, programs }: { s: FamilyStudent; programs: Option[] }) 
         <AInput name="guardianName" label="Parent or guardian (for children)" defaultValue={s.guardianName ?? ""} maxLength={120} />
         <AInput name="contactPhone" label="Student WhatsApp (optional)" defaultValue={s.contactPhone ?? ""} inputMode="tel" placeholder="+91" />
         <ASelect name="ageBand" label="Age" options={AGE_BANDS.map((a) => ({ value: a, label: a }))} placeholder="Choose" defaultValue={s.ageBand ?? ""} />
-        <ASelect name="level" label="Level" options={LEVELS.map((l) => ({ value: l, label: l }))} placeholder="Not sure" defaultValue={s.level ?? ""} />
+        <ASelect name="grade" label="Exam grade" options={withCurrent(choices.grades, s.grade)} placeholder="Not sure" defaultValue={s.grade ?? ""} />
+        <ASelect name="level" label="Level" options={withCurrent(choices.levels, s.level)} placeholder="Not sure" defaultValue={s.level ?? ""} />
         {canChangeInstrument ? (
           <ASelect name="programId" label="Instrument" options={programs} placeholder="Choose" defaultValue={s.programId ? String(s.programId) : ""} />
         ) : (
@@ -58,10 +66,11 @@ function StudentForm({ s, programs }: { s: FamilyStudent; programs: Option[] }) 
 async function Profile() {
   const viewer = await requireStudent();
   const supabase = await createClient();
-  const [family, profile, programs] = await Promise.all([
+  const [family, profile, programs, choices] = await Promise.all([
     getFamily(),
     supabase.from("profiles").select("full_name, phone, email").eq("id", viewer.userId).maybeSingle(),
     supabase.from("programs").select("id, name").eq("category", "music").eq("is_active", true).order("sort_order").order("name"),
+    getStudentLevels(),
   ]);
   if (!family.ok || profile.error) return <ErrorState title="Your profile didn't load">Refresh the page to try again.</ErrorState>;
   const programOptions = (programs.data ?? []).map((p) => ({ value: String(p.id), label: p.name }));
@@ -101,7 +110,7 @@ async function Profile() {
             </div>
             <details className="disclose">
               <summary>Edit details</summary>
-              <StudentForm s={s} programs={programOptions} />
+              <StudentForm s={s} programs={programOptions} choices={choices} />
             </details>
           </Card>
         );

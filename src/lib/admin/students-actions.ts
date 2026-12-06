@@ -5,11 +5,13 @@ import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import type { FormState } from "@/lib/auth/schemas";
+import { STUDENT_LEVELS_KEY } from "@/lib/students/levels";
 import { fail, ok, parseForm } from "./action-result";
 import {
   householdUpdateSchema,
   noteCreateSchema,
   studentCreateSchema,
+  studentLevelsSchema,
   studentUpdateSchema,
   subscriptionEndSchema,
   subscriptionSaveSchema,
@@ -44,6 +46,7 @@ export async function createStudent(_prev: FormState, formData: FormData): Promi
       contact_phone: v.contactPhone,
       contact_email: v.contactEmail,
       program_id: v.programId,
+      grade: v.grade,
       level: v.level,
       status: v.status,
       household_id: householdId,
@@ -73,6 +76,7 @@ export async function updateStudent(_prev: FormState, formData: FormData): Promi
       contact_phone: v.contactPhone,
       contact_email: v.contactEmail,
       program_id: v.programId,
+      grade: v.grade,
       level: v.level,
       status: v.status,
       session_duration_min: v.sessionDuration,
@@ -184,4 +188,21 @@ export async function endSubscription(_prev: FormState, formData: FormData): Pro
   if (error || !data.length) return fail("Couldn't end the plan. Refresh and try again.");
   refreshStudent(parsed.data.studentId);
   return ok("Plan ended. Past invoices and classes are kept.");
+}
+
+export async function saveStudentLevels(_prev: FormState, formData: FormData): Promise<FormState> {
+  const viewer = await requireAdmin();
+  const parsed = parseForm(studentLevelsSchema, formData);
+  if (!parsed.ok) return parsed.state;
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("school_settings")
+    .upsert(
+      { key: STUDENT_LEVELS_KEY, value: { grades: parsed.data.grades, levels: parsed.data.levels }, is_public: true, updated_by: viewer.userId },
+      { onConflict: "key" },
+    );
+  if (error) return fail("Couldn't save. Try again.");
+  revalidatePath("/admin/students");
+  revalidatePath("/portal/profile");
+  return ok("Grade and level choices saved.");
 }
