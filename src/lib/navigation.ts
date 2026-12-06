@@ -16,10 +16,9 @@ export interface NavItem {
 }
 
 export const PORTAL_NAV: readonly NavItem[] = [
-  { key: "overview", label: "Overview", href: "/portal", phase: 1, summary: "Your next class, plan and getting-started lessons." },
+  { key: "overview", label: "Overview", href: "/portal", phase: 1, summary: "Your next class, plan and lessons." },
   { key: "calendar", label: "Calendar", href: "/portal/calendar", phase: 4, summary: "Your class dates, times and Google Meet links. Free accounts can view the school calendar." },
-  { key: "lessons", label: "Lessons", href: "/portal/lessons", phase: 4, summary: "Getting-started lessons for guitar, piano and vocals, and your class history." },
-  { key: "music", label: "My music", href: "/portal/music", phase: 4, paidOnly: true, summary: "Sheet music from your teacher, with demo videos and backing tracks." },
+  { key: "lessons", label: "Lessons", href: "/portal/lessons", phase: 4, summary: "Lessons, songs and sheet music from your teacher, with auto-scroll, videos and backing tracks." },
   { key: "assignments", label: "Homework", href: "/portal/assignments", phase: 4, paidOnly: true, summary: "Practice work from your teacher, with feedback." },
   { key: "progress", label: "Progress", href: "/portal/progress", phase: 4, paidOnly: true, summary: "Classes attended, lessons completed and your teacher's notes." },
   { key: "videos", label: "Class videos", href: "/portal/videos", phase: 4, paidOnly: true, summary: "Recordings of your live classes." },
@@ -33,7 +32,7 @@ export const ADMIN_NAV: readonly NavItem[] = [
   { key: "students", label: "Students", href: "/admin/students", phase: 3, summary: "Students and families, with monthly lesson and payment tracking." },
   { key: "schedule", label: "Scheduling", href: "/admin/schedule", phase: 3, summary: "Classes, weekly slots, reschedule requests and Meet links." },
   { key: "payments", label: "Payments", href: "/admin/payments", phase: 3, summary: "Record UPI and bank payments, invoices and reminders." },
-  { key: "sheet-music", label: "Sheet music", href: "/admin/sheet-music", phase: 3, summary: "Sheet music with demo videos and backing tracks, assigned to students." },
+  { key: "sheet-music", label: "Lessons", href: "/admin/sheet-music", phase: 3, summary: "Sheet music lessons with demo videos and backing tracks, assigned to students or plans." },
   { key: "curriculum", label: "Curriculum", href: "/admin/curriculum", phase: 5, summary: "Courses, lesson plans and feedback." },
   { key: "pricing", label: "Pricing & discounts", href: "/admin/pricing", phase: 3, summary: "Plans, beta pricing, custom family prices and coupons." },
   { key: "blog", label: "Blog", href: "/admin/blog", phase: 6, summary: "Write posts and schedule publishing." },

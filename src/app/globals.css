@@ -390,3 +390,16 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .shell { display: block; }
   .card { box-shadow: none; border-color: #999; }
 }
+
+/* Lessons: auto-scrolling reader for sheet music and song sheets */
+.autoscroll { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+.autoscroll-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--line); background: var(--sunk); position: sticky; top: 0; }
+.autoscroll-bar input[type="range"] { width: 120px; accent-color: var(--brand); min-height: var(--tap); }
+.autoscroll-pane { overflow-y: auto; padding: var(--space-3); -webkit-user-select: none; user-select: none; }
+.autoscroll-pane:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.autoscroll.is-full { display: flex; flex-direction: column; border-radius: 0; }
+.autoscroll.is-full .autoscroll-pane { flex: 1; max-height: none; }
+.pdf-pages-host { display: flex; flex-direction: column; gap: var(--space-3); }
+.pdf-pages-host canvas { display: block; background: #fff; border-radius: 4px; box-shadow: 0 1px 3px rgb(0 0 0 / 0.15); }
+.song { font-family: var(--font-mono); font-size: 0.95rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+@media print { .autoscroll-pane, .pdf-pages-host { display: none !important; } }

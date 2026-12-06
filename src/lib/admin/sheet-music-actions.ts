@@ -6,7 +6,16 @@ import { requireAdmin } from "@/lib/auth/dal";
 import type { FormState } from "@/lib/auth/schemas";
 import { createClient } from "@/lib/supabase/server";
 import { fail, ok, parseForm } from "./action-result";
-import { assignSchema, describePiece, pieceIdSchema, pieceSchema, unassignSchema } from "./sheet-music";
+import {
+  ALL_STUDENTS,
+  assignGroupSchema,
+  assignSchema,
+  describePiece,
+  pieceIdSchema,
+  pieceSchema,
+  unassignGroupSchema,
+  unassignSchema,
+} from "./sheet-music";
 
 const LIST = "/admin/sheet-music";
 
@@ -24,6 +33,8 @@ export async function savePiece(_prev: FormState, formData: FormData): Promise<F
           composer: v.composer,
           instrument: v.instrument,
           difficulty: v.difficulty,
+          hasPdf: Boolean(v.pdfPath),
+          hasText: Boolean(v.body),
           hasDemo: Boolean(v.demoVideoUrl),
           hasBackingVideo: Boolean(v.backingVideoUrl),
           hasBackingAudio: Boolean(v.audioPath),
@@ -35,7 +46,10 @@ export async function savePiece(_prev: FormState, formData: FormData): Promise<F
     instrument: v.instrument,
     difficulty: v.difficulty,
     description,
-    pdf_path: v.pdfPath ?? "",
+    body: v.body,
+    tags: v.tags,
+    sort_order: v.sortOrder,
+    pdf_path: v.pdfPath,
     backing_audio_path: v.audioPath,
     demo_video_url: v.demoVideoUrl,
     backing_video_url: v.backingVideoUrl,
@@ -44,7 +58,7 @@ export async function savePiece(_prev: FormState, formData: FormData): Promise<F
 
   if (!v.id) {
     const { data, error } = await supabase.from("sheet_music").insert({ ...row, created_by: viewer.userId }).select("id, code").single();
-    if (error) return fail("Couldn't add the piece. Try again.");
+    if (error) return fail("Couldn't add the lesson. Try again.");
     revalidatePath(LIST);
     redirect(`${LIST}/${data.id}?saved=new`);
   }
@@ -53,7 +67,7 @@ export async function savePiece(_prev: FormState, formData: FormData): Promise<F
   if (error || !data.length) return fail("Couldn't save. Refresh the page and try again.");
   revalidatePath(LIST);
   revalidatePath(`${LIST}/${v.id}`);
-  return ok(`${data[0]?.code ?? "Piece"} saved.${regenerate || !v.description ? " Description updated from the details." : ""}`);
+  return ok(`${data[0]?.code ?? "Lesson"} saved.${regenerate || !v.description ? " Description updated from the details." : ""}`);
 }
 
 /** One click: a copy with its own new code, opened for editing. */
@@ -63,7 +77,7 @@ export async function duplicatePiece(_prev: FormState, formData: FormData): Prom
   if (!parsed.ok) return fail("Couldn't duplicate. Refresh and try again.");
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("admin_duplicate_sheet_music", { p_id: parsed.data.id });
-  if (error || !data) return fail("Couldn't duplicate the piece. Try again.");
+  if (error || !data) return fail("Couldn't duplicate the lesson. Try again.");
   revalidatePath(LIST);
   redirect(`${LIST}/${data}?saved=copy`);
 }
@@ -106,7 +120,7 @@ export async function assignPiece(_prev: FormState, formData: FormData): Promise
     .from("sheet_music_assignments")
     .insert({ sheet_music_id: v.pieceId, student_id: v.studentId, note: v.note, assigned_by: viewer.userId });
   if (error) {
-    if (error.code === "23505") return fail("That student already has this piece.");
+    if (error.code === "23505") return fail("That student already has this lesson.");
     return fail("Couldn't assign it. Try again.");
   }
   revalidatePath(`${LIST}/${v.pieceId}`);
@@ -127,4 +141,38 @@ export async function unassignPiece(_prev: FormState, formData: FormData): Promi
   revalidatePath(`/admin/students/${v.studentId}`);
   revalidatePath(LIST);
   return ok("Removed from this student.");
+}
+
+/** Gives the lesson to everyone on a plan (now and later), or to all students. */
+export async function assignGroup(_prev: FormState, formData: FormData): Promise<FormState> {
+  const viewer = await requireAdmin();
+  const parsed = parseForm(assignGroupSchema, formData);
+  if (!parsed.ok) return parsed.state;
+  const v = parsed.data;
+  const planId = v.target === ALL_STUDENTS ? null : v.target;
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("sheet_music_plan_assignments")
+    .insert({ sheet_music_id: v.pieceId, plan_id: planId, assigned_by: viewer.userId });
+  if (error) {
+    if (error.code === "23505") return fail(planId === null ? "It's already given to all students." : "That plan already has this lesson.");
+    if (error.code === "23503") return fail("That plan no longer exists. Refresh and try again.");
+    return fail("Couldn't assign it. Try again.");
+  }
+  revalidatePath(`${LIST}/${v.pieceId}`);
+  revalidatePath(LIST);
+  return ok(planId === null ? "Given to all students." : "Given to everyone on that plan, including anyone who joins later.");
+}
+
+export async function unassignGroup(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireAdmin();
+  const parsed = parseForm(unassignGroupSchema, formData);
+  if (!parsed.ok) return fail("Something went wrong. Refresh and try again.");
+  const v = parsed.data;
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("sheet_music_plan_assignments").delete().eq("id", v.assignmentId).select("id");
+  if (error || !data.length) return fail("Couldn't remove it. Refresh and try again.");
+  revalidatePath(`${LIST}/${v.pieceId}`);
+  revalidatePath(LIST);
+  return ok("Removed. Students who only had it through this go without it now.");
 }

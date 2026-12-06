@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isInviteToken, joinState, portalErrorMessage, trackFor, upiLink, usageRatio } from "./rules";
+import { isInviteToken, joinState, portalErrorMessage, upiLink, usageRatio } from "./rules";
 
 describe("joinState", () => {
   const start = "2026-12-10T12:00:00.000Z";
@@ -34,11 +34,6 @@ describe("helpers", () => {
     expect(isInviteToken("A".repeat(64))).toBe(false);
     expect(isInviteToken("../x")).toBe(false);
     expect(isInviteToken(null)).toBe(false);
-  });
-  it("maps instruments to tracks", () => {
-    expect(trackFor("keyboard")).toBe("keyboard");
-    expect(trackFor("drums")).toBe("guitar");
-    expect(trackFor(null)).toBe("guitar");
   });
   it("explains database errors", () => {
     expect(portalErrorMessage("limit_reached", "x")).toMatch(/reschedules/);

@@ -5,14 +5,12 @@ import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { LinkButton } from "@/components/ui/button";
 import { EmptyState, ErrorState, PaneSkeleton } from "@/components/ui/states";
-import { ActionForm } from "@/components/admin/action-form";
 import { requireAdmin } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { ilikeTerm } from "@/lib/admin/queries";
-import { duplicatePiece } from "@/lib/admin/sheet-music-actions";
-import { DIFFICULTIES, DIFFICULTY_LABEL, INSTRUMENTS, INSTRUMENT_LABEL, isDifficulty, isInstrument } from "@/lib/admin/sheet-music";
+import { DIFFICULTIES, DIFFICULTY_LABEL, INSTRUMENTS, INSTRUMENT_LABEL, difficultyLabel, instrumentLabel, isDifficulty, isInstrument } from "@/lib/admin/sheet-music";
 
-export const metadata: Metadata = { title: "Sheet music" };
+export const metadata: Metadata = { title: "Lessons" };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -31,15 +29,17 @@ async function Library({ searchParams }: { searchParams: SearchParams }) {
   const supabase = await createClient();
   let query = supabase
     .from("sheet_music")
-    .select("id, code, title, composer, instrument, difficulty, demo_video_url, backing_video_url, backing_audio_path, archived_at, sheet_music_assignments(count)")
-    .order("code")
+    .select("id, code, title, composer, instrument, difficulty, tags, sort_order, pdf_path, body, demo_video_url, backing_video_url, backing_audio_path, archived_at, sheet_music_assignments(count), sheet_music_plan_assignments(plan_id, plans(name))")
+    .order("title")
     .limit(500);
   query = archived ? query.not("archived_at", "is", null) : query.is("archived_at", null);
   if (isInstrument(instrument)) query = query.eq("instrument", instrument);
   if (isDifficulty(level)) query = query.eq("difficulty", level);
   if (q) {
     const term = ilikeTerm(q);
-    query = query.or(`title.ilike.${term},composer.ilike.${term},code.ilike.${term}`);
+    const clean = q.replace(/[^\p{L}\p{N} -]/gu, "").trim();
+    const tag = clean ? clean.charAt(0).toUpperCase() + clean.slice(1).toLowerCase() : "";
+    query = query.or(`title.ilike.${term},composer.ilike.${term},code.ilike.${term}${tag ? `,tags.cs.{"${tag}"}` : ""}`);
   }
   const { data, error } = await query;
   if (error) return <ErrorState title="The library didn't load">Refresh the page to try again.</ErrorState>;
@@ -49,7 +49,7 @@ async function Library({ searchParams }: { searchParams: SearchParams }) {
     <Card className="stack">
       <form className="filters" action="/admin/sheet-music" role="search">
         <div className="field">
-          <label htmlFor="sm-q">Search title, composer or ID</label>
+          <label htmlFor="sm-q">Search title, artist, ID or tag</label>
           <input id="sm-q" name="q" defaultValue={q} type="search" />
         </div>
         <div className="field">
@@ -85,18 +85,18 @@ async function Library({ searchParams }: { searchParams: SearchParams }) {
         ) : null}
       </form>
       {data.length === 0 ? (
-        <EmptyState title={filtered ? "No pieces match" : archived ? "Nothing archived" : "No sheet music yet"}>
-          <p>{filtered ? "Try another search or clear the filters." : archived ? "Archived pieces show up here." : "Add the first piece: a PDF, with optional videos and a backing track."}</p>
+        <EmptyState title={filtered ? "No lessons match" : archived ? "Nothing archived" : "No lessons yet"}>
+          <p>{filtered ? "Try another search or clear the filters." : archived ? "Archived lessons show up here." : "Add the first lesson: text, a sheet music PDF, videos or a backing track."}</p>
           {!filtered && !archived ? (
             <LinkButton href="/admin/sheet-music/new" variant="brand">
-              Add piece
+              Add lesson
             </LinkButton>
           ) : null}
         </EmptyState>
       ) : (
         <div className="tbl">
           <table>
-            <caption className="sr-only">Sheet music pieces</caption>
+            <caption className="sr-only">Lessons</caption>
             <thead>
               <tr>
                 <th scope="col">ID</th>
@@ -104,9 +104,7 @@ async function Library({ searchParams }: { searchParams: SearchParams }) {
                 <th scope="col">Instrument</th>
                 <th scope="col">Difficulty</th>
                 <th scope="col">Includes</th>
-                <th scope="col" className="num">
-                  Students
-                </th>
+                <th scope="col">Assigned to</th>
                 <th scope="col">
                   <span className="sr-only">Actions</span>
                 </th>
@@ -115,6 +113,7 @@ async function Library({ searchParams }: { searchParams: SearchParams }) {
             <tbody>
               {data.map((p) => {
                 const students = p.sheet_music_assignments[0]?.count ?? 0;
+                const groups = p.sheet_music_plan_assignments.map((a) => (a.plan_id === null ? "All students" : (a.plans?.name ?? "Plan")));
                 return (
                   <tr key={p.id}>
                     <td>
@@ -124,21 +123,30 @@ async function Library({ searchParams }: { searchParams: SearchParams }) {
                       <Link href={`/admin/sheet-music/${p.id}`}>{p.title}</Link>
                       {p.composer ? <div className="muted small">{p.composer}</div> : null}
                     </th>
-                    <td>{isInstrument(p.instrument) ? INSTRUMENT_LABEL[p.instrument] : p.instrument}</td>
-                    <td>{isDifficulty(p.difficulty) ? DIFFICULTY_LABEL[p.difficulty] : p.difficulty}</td>
+                    <td>{instrumentLabel(p.instrument)}</td>
+                    <td>{difficultyLabel(p.difficulty)}</td>
                     <td>
                       <div className="row" style={{ gap: 4, flexWrap: "wrap" }}>
-                        <Chip>PDF</Chip>
+                        {p.body ? <Chip>Text</Chip> : null}
+                        {p.pdf_path ? <Chip>PDF</Chip> : null}
                         {p.demo_video_url ? <Chip tone="accent">Demo</Chip> : null}
                         {p.backing_video_url ? <Chip tone="accent">Backing video</Chip> : null}
                         {p.backing_audio_path ? <Chip tone="accent">Audio</Chip> : null}
                       </div>
                     </td>
-                    <td className="num">{students}</td>
                     <td>
-                      <ActionForm action={duplicatePiece} submitLabel="Duplicate" variant="ghost" size="sm" inline pendingLabel="Copying…">
-                        <input type="hidden" name="id" value={p.id} />
-                      </ActionForm>
+                      {groups.length === 0 && students === 0 ? (
+                        <span className="muted">Nobody yet</span>
+                      ) : (
+                        <span className="small">
+                          {[...groups, ...(students > 0 ? [`${students} student${students === 1 ? "" : "s"}`] : [])].join(", ")}
+                        </span>
+                      )}
+                    </td>
+                    <td>
+                      <Link href={`/admin/sheet-music/${p.id}#assign`} className="btn btn-ghost btn-sm">
+                        Assign to
+                      </Link>
                     </td>
                   </tr>
                 );
@@ -155,7 +163,7 @@ async function ArchiveToggle({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams;
   const archived = one(sp.archived) === "1";
   return (
-    <nav className="seg" aria-label="Which pieces">
+    <nav className="seg" aria-label="Which lessons">
       <Link href="/admin/sheet-music" aria-current={!archived ? "true" : undefined}>
         Library
       </Link>
@@ -171,13 +179,13 @@ export default function SheetMusicPage({ searchParams }: { searchParams: SearchP
     <>
       <div className="pane-hd">
         <div>
-          <h2>Sheet music</h2>
+          <h2>Lessons</h2>
           <p className="muted small" style={{ marginTop: 4 }}>
-            Upload a piece once, then assign it to any student. Duplicate a piece to make a variation with its own ID.
+            Upload a lesson once, then assign it to a student, a plan or all students. Everyone on a plan gets its lessons, including people who join later.
           </p>
         </div>
         <LinkButton href="/admin/sheet-music/new" variant="brand">
-          Add piece
+          Add lesson
         </LinkButton>
       </div>
       <Suspense fallback={null}>

@@ -9,9 +9,9 @@ import { Chip } from "@/components/ui/chip";
 import { EmptyState, ErrorState, PaneSkeleton } from "@/components/ui/states";
 import { requireStudent } from "@/lib/auth/dal";
 import { fmtShortDay, fmtTime } from "@/lib/admin/time";
-import { getDoneLessons, getTrackLessons } from "@/lib/portal/lessons";
+import { difficultyLabel, instrumentLabel } from "@/lib/admin/sheet-music";
+import { getStudentLessons } from "@/lib/portal/library";
 import { getFamily, getFamilyClasses } from "@/lib/portal/queries";
-import { isTrack, TRACK_LABEL, TRACKS } from "@/lib/portal/rules";
 
 export const metadata: Metadata = { title: "Lessons" };
 
@@ -62,13 +62,22 @@ async function LessonsBody({ searchParams }: { searchParams: SearchParams }) {
   if (!family.ok) return <ErrorState title="Lessons didn't load">Refresh the page to try again.</ErrorState>;
   const student = pickStudent(family.data.students, params.s);
   if (!student) return <NoStudents />;
-  const tParam = one(params.t);
-  const track = isTrack(tParam) ? tParam : student.track;
-  const [lessons, done] = await Promise.all([getTrackLessons(track), getDoneLessons(student.id)]);
+  const lessons = await getStudentLessons(student.id);
   if (!lessons.ok) return <ErrorState title="Lessons didn't load">Refresh the page to try again.</ErrorState>;
-  const paid = viewer.tier === "paid";
-  const complete = lessons.data.filter((l) => done.has(l.id)).length;
+
+  const q = (one(params.q) ?? "").trim().slice(0, 60);
+  const instruments = [...new Set(lessons.data.map((l) => l.instrument))];
+  const iParam = one(params.i);
+  const instrument = iParam && instruments.includes(iParam) ? iParam : null;
+  const needle = q.toLowerCase();
+  const shown = lessons.data.filter(
+    (l) =>
+      (!instrument || l.instrument === instrument) &&
+      (!needle || [l.title, l.composer ?? "", l.code, ...l.tags].some((t) => t.toLowerCase().includes(needle))),
+  );
+  const complete = lessons.data.filter((l) => l.done).length;
   const base = `/portal/lessons?s=${student.id}`;
+  const filtered = Boolean(q || instrument);
 
   return (
     <>
@@ -76,54 +85,79 @@ async function LessonsBody({ searchParams }: { searchParams: SearchParams }) {
         <div>
           <h2>Lessons</h2>
           <p className="muted small">
-            {student.name} · {complete} of {lessons.data.length} {TRACK_LABEL[track].toLowerCase()} lessons complete
+            {student.name} · {complete} of {lessons.data.length} complete
           </p>
         </div>
         <StudentSwitch students={family.data.students} selected={student.id} basePath="/portal/lessons" />
       </div>
-      <nav className="seg" aria-label="Instrument">
-        {TRACKS.map((t) => (
-          <Link key={t} href={`${base}&t=${t}`} aria-current={t === track ? "true" : undefined} scroll={false}>
-            {TRACK_LABEL[t]}
-          </Link>
-        ))}
-      </nav>
-      {lessons.data.length ? (
+      {lessons.data.length > 8 || instruments.length > 1 ? (
+        <form className="filters" action="/portal/lessons" role="search">
+          <input type="hidden" name="s" value={student.id} />
+          <div className="field">
+            <label htmlFor="lesson-q">Search lessons and songs</label>
+            <input id="lesson-q" name="q" type="search" defaultValue={q} />
+          </div>
+          {instruments.length > 1 ? (
+            <div className="field">
+              <label htmlFor="lesson-i">Instrument</label>
+              <select id="lesson-i" name="i" defaultValue={instrument ?? ""}>
+                <option value="">All</option>
+                {instruments.map((i) => (
+                  <option key={i} value={i}>
+                    {instrumentLabel(i)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
+          <button type="submit" className="btn">
+            Search
+          </button>
+          {filtered ? (
+            <Link href={base} className="btn btn-ghost">
+              Clear
+            </Link>
+          ) : null}
+        </form>
+      ) : null}
+      {shown.length ? (
         <Card>
           <div className="list">
-            {lessons.data.map((l) => {
-              const locked = !paid && !l.gettingStarted;
-              return (
-                <div key={l.id} className="li">
-                  <div className="grow">
-                    <b>{l.title}</b>
-                    <div className="muted small">
-                      {l.gettingStarted ? "Getting started" : (l.level ?? l.courseTitle)}
-                    </div>
-                  </div>
-                  <div className="actions">
-                    {done.has(l.id) ? <Chip tone="good">Complete</Chip> : null}
-                    {locked ? (
-                      <Chip>
-                        <span aria-hidden="true">🔒</span> Paid plans
-                      </Chip>
-                    ) : (
-                      <LinkButton href={`/portal/lessons/${l.id}?s=${student.id}`} size="sm">
-                        Open
-                      </LinkButton>
-                    )}
+            {shown.map((l) => (
+              <div key={l.id} className="li">
+                <div className="grow">
+                  <b>{l.title}</b>
+                  {l.composer ? <span className="muted small"> · {l.composer}</span> : null}
+                  <div className="row small" style={{ gap: 4, flexWrap: "wrap", marginTop: 4 }}>
+                    <Chip>{instrumentLabel(l.instrument)}</Chip>
+                    {l.difficulty ? <Chip>{difficultyLabel(l.difficulty)}</Chip> : null}
+                    {l.source === "student" ? <Chip tone="brand">From your teacher</Chip> : null}
+                    {l.tags.map((t) => (
+                      <Chip key={t}>{t}</Chip>
+                    ))}
                   </div>
                 </div>
-              );
-            })}
+                <div className="actions">
+                  {l.done ? <Chip tone="good">Complete</Chip> : null}
+                  <LinkButton href={`/portal/lessons/${l.id}?s=${student.id}`} size="sm">
+                    Open<span className="sr-only">: {l.title}</span>
+                  </LinkButton>
+                </div>
+              </div>
+            ))}
           </div>
         </Card>
+      ) : filtered ? (
+        <EmptyState title="No lessons match">
+          <p>Try another word, or clear the search.</p>
+          <LinkButton href={base}>Clear search</LinkButton>
+        </EmptyState>
       ) : (
-        <EmptyState title="Lessons for this instrument are on their way">
-          <p>Your teacher is preparing them. Meanwhile, try another instrument&rsquo;s first steps.</p>
+        <EmptyState title="No lessons yet">
+          <p>Your teacher adds lessons, songs and sheet music here. They&rsquo;ll show up as soon as they&rsquo;re shared with you.</p>
         </EmptyState>
       )}
-      {paid ? (
+      {viewer.tier === "paid" ? (
         <Suspense fallback={<Card aria-busy="true" />}>
           <ClassHistory studentId={student.id} now={now} />
         </Suspense>

@@ -6,7 +6,7 @@ import { PaneSkeleton } from "@/components/ui/states";
 import { PieceForm } from "@/components/admin/piece-form";
 import { requireAdmin } from "@/lib/auth/dal";
 
-export const metadata: Metadata = { title: "Add sheet music" };
+export const metadata: Metadata = { title: "Add lesson" };
 
 async function NewPiece() {
   await requireAdmin();
@@ -20,9 +20,9 @@ export default function NewPiecePage() {
       <div className="pane-hd">
         <div>
           <p className="small">
-            <Link href="/admin/sheet-music">← Sheet music</Link>
+            <Link href="/admin/sheet-music">← Lessons</Link>
           </p>
-          <h2>Add a piece</h2>
+          <h2>Add a lesson</h2>
           <p className="muted small" style={{ marginTop: 4 }}>
             It gets its ID (like GTR-0001) when you add it. You can assign it to students on the next screen.
           </p>

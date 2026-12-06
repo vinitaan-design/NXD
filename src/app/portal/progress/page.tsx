@@ -8,9 +8,8 @@ import { Chip } from "@/components/ui/chip";
 import { ErrorState, PaneSkeleton } from "@/components/ui/states";
 import { requireStudent } from "@/lib/auth/dal";
 import { addMonths, fmtDate, fmtMonth, istDate, monthStart } from "@/lib/admin/time";
-import { getDoneLessons, getTrackLessons } from "@/lib/portal/lessons";
+import { getStudentLessons } from "@/lib/portal/library";
 import { getFamily } from "@/lib/portal/queries";
-import { TRACK_LABEL } from "@/lib/portal/rules";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Progress" };
@@ -28,10 +27,9 @@ async function Progress({ searchParams }: { searchParams: SearchParams }) {
   const firstMonth = addMonths(thisMonth, -5);
 
   const supabase = await createClient();
-  const [enrolments, lessons, done, homework, notes, exams] = await Promise.all([
+  const [enrolments, lessons, homework, notes, exams] = await Promise.all([
     supabase.from("enrollments").select("status, late_cancel, classes!inner(starts_at)").eq("student_id", student.id).limit(2000),
-    getTrackLessons(student.track),
-    getDoneLessons(student.id),
+    getStudentLessons(student.id),
     supabase.from("homework").select("id, submitted_at, feedback, rating").eq("student_id", student.id),
     supabase
       .from("lesson_logs")
@@ -55,8 +53,8 @@ async function Progress({ searchParams }: { searchParams: SearchParams }) {
     };
   });
   const top = Math.max(4, ...perMonth.map((p) => p.attended + p.missed));
-  const lessonCount = lessons.ok ? lessons.data.filter((l) => l.gettingStarted).length : 0;
-  const lessonsDone = lessons.ok ? lessons.data.filter((l) => l.gettingStarted && done.has(l.id)).length : 0;
+  const lessonCount = lessons.ok ? lessons.data.length : 0;
+  const lessonsDone = lessons.ok ? lessons.data.filter((l) => l.done).length : 0;
   const handedIn = (homework.data ?? []).filter((h) => h.submitted_at).length;
   const firstClass = enrolments.data.map((e) => e.classes.starts_at).sort()[0];
 
@@ -88,7 +86,7 @@ async function Progress({ searchParams }: { searchParams: SearchParams }) {
           <b>
             {lessonsDone}/{lessonCount}
           </b>
-          <span>{TRACK_LABEL[student.track].toLowerCase()} starter lessons</span>
+          <span>lessons complete</span>
         </Card>
         <Card className="kpi">
           <b>{handedIn}</b>

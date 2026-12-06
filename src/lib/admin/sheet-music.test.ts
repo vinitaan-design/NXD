@@ -24,13 +24,18 @@ describe("youtubeId", () => {
 describe("describePiece", () => {
   it("lists what the piece includes", () => {
     expect(
-      describePiece({ title: "Happy Birthday", composer: "Traditional", instrument: "guitar", difficulty: "beginner", hasDemo: true, hasBackingVideo: false, hasBackingAudio: true }),
+      describePiece({ title: "Happy Birthday", composer: "Traditional", instrument: "guitar", difficulty: "beginner", hasPdf: true, hasText: false, hasDemo: true, hasBackingVideo: false, hasBackingAudio: true }),
     ).toBe(
-      "Beginner guitar piece: Happy Birthday (Traditional). Includes sheet music, a demo video and a backing track you can download. Take it slowly and get each part clean before speeding up.",
+      "Beginner guitar lesson: Happy Birthday (Traditional). Includes sheet music, a demo video and a backing track you can download. Take it slowly and get each part clean before speeding up.",
     );
     expect(
-      describePiece({ title: "Ave Maria", composer: null, instrument: "vocals", difficulty: "advanced", hasDemo: false, hasBackingVideo: false, hasBackingAudio: false }),
-    ).toMatch(/^Advanced vocal piece: Ave Maria\. Includes sheet music\. /);
+      describePiece({ title: "Ave Maria", composer: null, instrument: "vocals", difficulty: "advanced", hasPdf: true, hasText: false, hasDemo: false, hasBackingVideo: false, hasBackingAudio: false }),
+    ).toMatch(/^Advanced vocal lesson: Ave Maria\. Includes sheet music\. /);
+  });
+  it("describes text-only songs without a difficulty", () => {
+    expect(
+      describePiece({ title: "Jolene", composer: "Dolly Parton", instrument: "any", difficulty: null, hasPdf: false, hasText: true, hasDemo: false, hasBackingVideo: false, hasBackingAudio: false }),
+    ).toBe("Lesson: Jolene (Dolly Parton). Includes step-by-step notes.");
   });
 });
 
@@ -61,6 +66,9 @@ describe("pieceSchema", () => {
     audioPath: "",
     demoVideoUrl: "https://youtu.be/dQw4w9WgXcQ",
     backingVideoUrl: "",
+    body: "",
+    tags: "",
+    sortOrder: "",
   };
   it("cleans a valid piece", () => {
     const r = pieceSchema.parse(base);
@@ -70,8 +78,16 @@ describe("pieceSchema", () => {
     expect(r.audioPath).toBeNull();
     expect(r.id).toBeNull();
   });
-  it("needs the PDF and a YouTube video link", () => {
-    expect(pieceSchema.safeParse({ ...base, pdfPath: "" }).success).toBe(false);
+  it("accepts text-only lessons, tags and order, but needs some content", () => {
+    const text = pieceSchema.parse({ ...base, pdfPath: "", demoVideoUrl: "", body: "G  D\nWords", tags: "English, Worship, english", sortOrder: "3", difficulty: "" });
+    expect(text.pdfPath).toBeNull();
+    expect(text.difficulty).toBeNull();
+    expect(text.tags).toEqual(["English", "Worship"]);
+    expect(text.sortOrder).toBe(3);
+    expect(pieceSchema.safeParse({ ...base, pdfPath: "", demoVideoUrl: "" }).success).toBe(false);
+    expect(pieceSchema.safeParse({ ...base, instrument: "any" }).success).toBe(true);
+  });
+  it("needs a YouTube video link and a known instrument", () => {
     expect(pieceSchema.safeParse({ ...base, demoVideoUrl: "https://vimeo.com/1" }).success).toBe(false);
     expect(pieceSchema.safeParse({ ...base, instrument: "drums" }).success).toBe(false);
   });

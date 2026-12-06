@@ -8,9 +8,12 @@ export type PieceFormValues = {
   title: string;
   composer: string | null;
   instrument: string;
-  difficulty: string;
+  difficulty: string | null;
   description: string;
-  pdf_path: string;
+  body: string | null;
+  tags: string[];
+  sort_order: number;
+  pdf_path: string | null;
   backing_audio_path: string | null;
   demo_video_url: string | null;
   backing_video_url: string | null;
@@ -19,7 +22,7 @@ export type PieceFormValues = {
 /** Add or edit a piece. `folder` is where new uploads go (the piece id, or a fresh id for a new piece). */
 export function PieceForm({ piece, folder }: { piece?: PieceFormValues; folder: string }) {
   return (
-    <ActionForm action={savePiece} submitLabel={piece ? "Save changes" : "Add piece"} pendingLabel={piece ? "Saving…" : "Adding…"}>
+    <ActionForm action={savePiece} submitLabel={piece ? "Save changes" : "Add lesson"} pendingLabel={piece ? "Saving…" : "Adding…"}>
       {piece ? <input type="hidden" name="id" value={piece.id} /> : null}
       <div className="fgrid">
         <AInput name="title" label="Title" defaultValue={piece?.title} required maxLength={200} />
@@ -36,20 +39,46 @@ export function PieceForm({ piece, folder }: { piece?: PieceFormValues; folder: 
           name="difficulty"
           label="Difficulty"
           options={DIFFICULTIES.map((d) => ({ value: d, label: DIFFICULTY_LABEL[d] }))}
-          placeholder="Choose a level"
-          defaultValue={piece?.difficulty}
-          required
+          placeholder="Not set"
+          defaultValue={piece?.difficulty ?? ""}
+        />
+        <AInput
+          name="tags"
+          label="Tags (optional)"
+          defaultValue={piece?.tags.join(", ")}
+          maxLength={400}
+          placeholder="English, Worship"
+          hint="Separate with commas, for example a language or style."
+        />
+        <AInput
+          name="sortOrder"
+          label="Order in lists (optional)"
+          type="number"
+          inputMode="numeric"
+          min={0}
+          max={9999}
+          defaultValue={piece?.sort_order ? String(piece.sort_order) : ""}
+          hint="Lower numbers come first, e.g. 1, 2, 3 for step-by-step lessons."
         />
       </div>
+      <ATextArea
+        name="body"
+        label="Lesson text or song (optional)"
+        defaultValue={piece?.body ?? undefined}
+        maxLength={20000}
+        rows={10}
+        className="mono"
+        hint="Steps, chords and lyrics. Spacing is kept, so chords stay above the right words. Students read it in the app only."
+      />
       <div className="fgrid">
         <FileUpload
           name="pdfPath"
           kind="pdf"
           label="Sheet music PDF"
+          hint="Students see it inside the lesson page, with auto-scroll. No download."
           folder={folder}
-          defaultPath={piece?.pdf_path}
+          defaultPath={piece?.pdf_path ?? undefined}
           currentLabel="The current PDF"
-          required
         />
         <FileUpload
           name="audioPath"
