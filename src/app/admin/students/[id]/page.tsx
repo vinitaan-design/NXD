@@ -30,6 +30,8 @@ import { WEEKDAYS, addDays, addMonths, fmtClock, fmtDate, fmtMonth, fmtShortDay,
 import { formatInr } from "@/lib/public/pricing";
 import { whatsappLink } from "@/lib/whatsapp";
 import { INVOICE_STATUS_LABEL, INVOICE_STATUS_TONE } from "@/lib/admin/labels";
+import { toOptions } from "@/lib/students/levels";
+import { getStudentLevels } from "@/lib/students/queries";
 
 export const metadata: Metadata = { title: "Student" };
 
@@ -46,12 +48,12 @@ async function StudentDetail({ params }: { params: Params }) {
   const today = istDate(new Date());
   const thisMonth = monthStart(today);
 
-  const [student, subs, plans, slots, upcoming, recent, invoices, allocations, notes, summary, programs, teachers, families, pay] =
+  const [student, subs, plans, slots, upcoming, recent, invoices, allocations, notes, summary, programs, teachers, families, pay, levelChoices] =
     await Promise.all([
       supabase
         .from("students")
         .select(
-          "id, full_name, guardian_name, contact_phone, contact_email, program_id, interested_program_ids, level, status, goals, session_duration_min, household_id, monthly_fee_inr, classes_per_month, needs_review, account_id, first_contact_on, created_at, program:programs(name), household:households(id, name, account_id)",
+          "id, full_name, guardian_name, contact_phone, contact_email, program_id, interested_program_ids, grade, level, status, goals, session_duration_min, household_id, monthly_fee_inr, classes_per_month, needs_review, account_id, first_contact_on, created_at, program:programs(name), household:households(id, name, account_id)",
         )
         .eq("id", id)
         .maybeSingle(),
@@ -99,6 +101,7 @@ async function StudentDetail({ params }: { params: Params }) {
       teacherOptions(),
       supabase.from("households").select("id, name").order("name"),
       paymentInstructions(),
+      getStudentLevels(),
     ]);
 
   if (student.error) return <ErrorState title="This student didn't load">Refresh the page to try again.</ErrorState>;
@@ -156,6 +159,7 @@ async function StudentDetail({ params }: { params: Params }) {
             <Chip tone={STUDENT_STATUS_TONE[s.status]}>{STUDENT_STATUS_LABEL[s.status]}</Chip>
             {s.program ? <Chip>{s.program.name}</Chip> : null}
             {alsoInterested.length > 0 ? <Chip>Also interested in {alsoInterested.join(", ")}</Chip> : null}
+            {s.grade && s.grade !== "NA" ? <Chip>{s.grade}</Chip> : null}
             {s.level ? <Chip>{s.level}</Chip> : null}
             {s.household?.account_id || s.account_id ? <Chip tone="good">Portal login</Chip> : <Chip>No portal login yet</Chip>}
             {s.needs_review ? <Chip tone="warn">Imported details to check</Chip> : null}
@@ -545,7 +549,8 @@ async function StudentDetail({ params }: { params: Params }) {
               <AInput name="contactPhone" label="WhatsApp number" type="tel" defaultValue={s.contact_phone ?? ""} />
               <AInput name="contactEmail" label="Email" type="email" defaultValue={s.contact_email ?? ""} hint="Their portal login links to this family by email." />
               <ASelect name="programId" label="Instrument" options={programs} defaultValue={s.program_id ? String(s.program_id) : ""} placeholder="Not set" />
-              <AInput name="level" label="Level" defaultValue={s.level ?? ""} />
+              <ASelect name="grade" label="Exam grade" options={choiceOptions(levelChoices.grades, s.grade)} defaultValue={s.grade ?? ""} placeholder="Not set" />
+              <ASelect name="level" label="Level" options={choiceOptions(levelChoices.levels, s.level)} defaultValue={s.level ?? ""} placeholder="Not set" />
               <ASelect name="status" label="Status" options={statusOptions} defaultValue={s.status} />
               <ASelect
                 name="sessionDuration"
@@ -599,6 +604,11 @@ async function SheetMusicSection({ params }: { params: Params }) {
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) return null;
   return <StudentSheetMusic studentId={id} />;
+}
+
+/** The choices, plus the student's current value if it is no longer on the list. */
+function choiceOptions(choices: readonly string[], current: string | null) {
+  return toOptions(current && !choices.includes(current) ? [...choices, current] : choices);
 }
 
 export default function StudentPage({ params }: { params: Params }) {

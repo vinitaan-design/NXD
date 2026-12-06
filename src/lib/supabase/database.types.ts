@@ -2261,6 +2261,7 @@ export type Database = {
           first_contact_on: string | null
           full_name: string
           goals: string | null
+          grade: string | null
           guardian_name: string | null
           household_id: string | null
           id: string
@@ -2296,6 +2297,7 @@ export type Database = {
           first_contact_on?: string | null
           full_name: string
           goals?: string | null
+          grade?: string | null
           guardian_name?: string | null
           household_id?: string | null
           id?: string
@@ -2330,6 +2332,7 @@ export type Database = {
           first_contact_on?: string | null
           full_name?: string
           goals?: string | null
+          grade?: string | null
           guardian_name?: string | null
           household_id?: string | null
           id?: string

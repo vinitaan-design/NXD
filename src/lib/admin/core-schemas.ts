@@ -8,6 +8,7 @@ import { z } from "zod";
 import type { Tone } from "@/components/ui/chip";
 import { Constants } from "@/lib/supabase/database.types";
 import { fromIstInput, isDateString } from "./time";
+import { choicesFromText } from "@/lib/students/levels";
 
 const E = Constants.public.Enums;
 export const STUDENT_STATUSES = E.student_status;
@@ -108,7 +109,8 @@ const studentFields = {
   contactPhone: phone,
   contactEmail: email,
   programId: optionalInt(1, 32767, "Choose an instrument."),
-  level: optionalText(60),
+  grade: optionalText(40),
+  level: optionalText(40),
   status: z.enum(STUDENT_STATUSES, { message: "Choose a status." }),
 };
 
@@ -336,3 +338,18 @@ export const calendarDriftSchema = z.object({
 });
 
 export const calendarTeacherSchema = z.object({ teacherId: optionalUuid });
+
+// ---------------------------------------------------------------------------
+// Grade and level choices (one per line in the admin form)
+// ---------------------------------------------------------------------------
+const choiceList = (what: string) =>
+  z
+    .string()
+    .max(2000, { message: "That list is too long." })
+    .transform(choicesFromText)
+    .refine((list) => list.length > 0, { message: `Add at least one ${what}.` });
+
+export const studentLevelsSchema = z.object({
+  grades: choiceList("grade"),
+  levels: choiceList("level"),
+});

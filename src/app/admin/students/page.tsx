@@ -4,14 +4,16 @@ import { Suspense } from "react";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { EmptyState, ErrorState, PaneSkeleton } from "@/components/ui/states";
-import { ActionForm, AInput, ASelect } from "@/components/admin/action-form";
+import { ActionForm, AInput, ASelect, ATextArea } from "@/components/admin/action-form";
 import { requireAdmin } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
-import { createStudent } from "@/lib/admin/students-actions";
+import { createStudent, saveStudentLevels } from "@/lib/admin/students-actions";
 import { STUDENT_STATUSES, STUDENT_STATUS_LABEL, STUDENT_STATUS_TONE as STATUS_TONE, type StudentStatus } from "@/lib/admin/core-schemas";
 import { ilikeTerm, programOptions } from "@/lib/admin/queries";
 import { inr } from "@/lib/admin/schedule";
 import { addMonths, fmtMonth, monthStart, parseMonthParam } from "@/lib/admin/time";
+import { toOptions } from "@/lib/students/levels";
+import { getStudentLevels } from "@/lib/students/queries";
 
 export const metadata: Metadata = { title: "Students" };
 
@@ -188,7 +190,11 @@ async function StudentTable({ searchParams }: { searchParams: SearchParams }) {
 async function AddStudent() {
   await requireAdmin();
   const supabase = await createClient();
-  const [programs, families] = await Promise.all([programOptions(), supabase.from("households").select("id, name").order("name")]);
+  const [programs, families, choices] = await Promise.all([
+    programOptions(),
+    supabase.from("households").select("id, name").order("name"),
+    getStudentLevels(),
+  ]);
   const familyOptions = [{ value: "new", label: "New family" }, ...(families.data ?? []).map((f) => ({ value: f.id, label: f.name }))];
   return (
     <ActionForm action={createStudent} submitLabel="Add student" pendingLabel="Adding…">
@@ -198,7 +204,8 @@ async function AddStudent() {
         <AInput name="contactPhone" label="WhatsApp number" type="tel" placeholder="+91 98765 43210" />
         <AInput name="contactEmail" label="Email" type="email" />
         <ASelect name="programId" label="Instrument" placeholder="Choose later" options={programs} />
-        <AInput name="level" label="Level" placeholder="Beginner, Grade 2…" />
+        <ASelect name="grade" label="Exam grade" placeholder="Not set" options={toOptions(choices.grades)} />
+        <ASelect name="level" label="Level" placeholder="Not set" options={toOptions(choices.levels)} />
         <ASelect
           name="status"
           label="Status"
@@ -207,6 +214,23 @@ async function AddStudent() {
         />
         <ASelect name="householdId" label="Family" defaultValue="new" options={familyOptions} hint="Families pay together and share a portal login." />
         <AInput name="familyName" label="New family name" placeholder="Sharma family" hint="Only for a new family." />
+      </div>
+    </ActionForm>
+  );
+}
+
+async function LevelChoices() {
+  await requireAdmin();
+  const choices = await getStudentLevels();
+  return (
+    <ActionForm action={saveStudentLevels} submitLabel="Save choices" variant="default">
+      <p className="muted small">
+        One per line, in the order they should appear. Families pick from these on their profile, and you set them on each student. Renaming a
+        choice doesn&apos;t change students who already have the old one.
+      </p>
+      <div className="fgrid">
+        <ATextArea name="grades" label="Exam grades" defaultValue={choices.grades.join("\n")} rows={11} required />
+        <ATextArea name="levels" label="Levels" defaultValue={choices.levels.join("\n")} rows={11} required />
       </div>
     </ActionForm>
   );
@@ -231,6 +255,14 @@ export default function StudentsPage({ searchParams }: { searchParams: SearchPar
           <summary>Add a student</summary>
           <Suspense fallback={<p className="muted small">Loading…</p>}>
             <AddStudent />
+          </Suspense>
+        </details>
+      </Card>
+      <Card>
+        <details className="disclose">
+          <summary>Grade and level choices</summary>
+          <Suspense fallback={<p className="muted small">Loading…</p>}>
+            <LevelChoices />
           </Suspense>
         </details>
       </Card>
