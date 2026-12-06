@@ -1,5 +1,5 @@
 import { Chip, type Tone } from "@/components/ui/chip";
-import { ActionForm, AInput, ASelect } from "./action-form";
+import { AClashOverride, ActionForm, AInput, ASelect } from "./action-form";
 import { WaReminder } from "./wa-reminder";
 import { rescheduleClass, setClassOutcome } from "@/lib/admin/schedule-actions";
 import { SESSION_LENGTHS } from "@/lib/admin/core-schemas";
@@ -113,6 +113,7 @@ export function ClassRow({ c, showDate = false, now }: { c: ClassRowData; showDa
                   defaultValue={String(c.duration_min)}
                 />
                 <AInput name="meetUrl" label="Meet link (optional)" type="url" placeholder="Keep the current link" />
+                <AClashOverride />
                 <p className="muted small">Only this class moves. The weekly slot stays the same.</p>
               </ActionForm>
             </div>

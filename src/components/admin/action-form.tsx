@@ -122,3 +122,25 @@ export function ACheck({ name, label, defaultChecked }: { name: string; label: s
     </label>
   );
 }
+
+/**
+ * "Book anyway": only shown after the server finds a clash with a personal
+ * event on the teacher's Google Calendar (field error "allowClash").
+ */
+export function AClashOverride() {
+  const errors = useContext(ErrorsContext);
+  const id = useFieldId("allowClash");
+  const message = errors?.allowClash;
+  if (!message) return null;
+  return (
+    <div className="stack" style={{ gap: 4 }}>
+      <label className="check" htmlFor={id}>
+        <input id={id} type="checkbox" name="allowClash" aria-describedby={`${id}-hint`} />
+        Book anyway
+      </label>
+      <span id={`${id}-hint`} className="muted small">
+        {message}
+      </span>
+    </div>
+  );
+}

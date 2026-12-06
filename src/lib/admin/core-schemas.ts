@@ -221,6 +221,7 @@ export const slotCreateSchema = z.object({
   teacherId: optionalUuid,
   meetUrl,
   validFrom: dateField("Pick the first week."),
+  allowClash: checkbox,
 });
 
 export const slotEndSchema = z.object({ id: uuid, studentId: uuid, validTo: dateField("Pick the last day.") });
@@ -236,6 +237,7 @@ export const createClassSchema = z.object({
   duration: intIn(15, 180, "Choose a class length."),
   teacherId: optionalUuid,
   meetUrl,
+  allowClash: checkbox,
 });
 
 export const rescheduleSchema = z.object({
@@ -244,6 +246,7 @@ export const rescheduleSchema = z.object({
   duration: optionalInt(15, 180, "Choose a class length."),
   meetUrl,
   requestId: optionalUuid,
+  allowClash: checkbox,
 });
 
 export const outcomeSchema = z.object({
@@ -326,3 +329,10 @@ export const paymentInstructionsSchema = z.object({
 export function firstIssue(error: z.ZodError): string {
   return error.issues[0]?.message ?? "Check the form and try again.";
 }
+
+export const calendarDriftSchema = z.object({
+  classId: uuid,
+  choice: z.enum(["use_google", "put_back", "cancel"], { message: "Choose what to do." }),
+});
+
+export const calendarTeacherSchema = z.object({ teacherId: optionalUuid });

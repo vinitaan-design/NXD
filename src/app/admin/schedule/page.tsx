@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Card } from "@/components/ui/card";
 import { ErrorState, PaneSkeleton } from "@/components/ui/states";
-import { ActionForm, AInput, ASelect } from "@/components/admin/action-form";
+import { AClashOverride, ActionForm, AInput, ASelect } from "@/components/admin/action-form";
+import { CalendarCard } from "@/components/admin/calendar-card";
 import { CLASS_ROW_SELECT, ClassRow, classWho, type ClassRowData } from "@/components/admin/class-row";
 import { requireAdmin } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
@@ -91,6 +92,7 @@ async function NeedsAttention() {
                       <input type="hidden" name="classId" value={r.classes.id} />
                       <input type="hidden" name="requestId" value={r.id} />
                       <input type="hidden" name="startsAt" value={toIstInput(r.requested_slot)} />
+                      <AClashOverride />
                     </ActionForm>
                   ) : null}
                   <ActionForm action={declineRequest} submitLabel="Keep time" variant="default" size="sm" inline pendingLabel="Saving…">
@@ -238,7 +240,14 @@ async function OneOffClass() {
         <ASelect name="duration" label="Length" options={SESSION_LENGTHS.map((n) => ({ value: String(n), label: `${n} min` }))} defaultValue="30" />
         <ASelect name="teacherId" label="Teacher" options={teachers} placeholder="Choose later" />
       </div>
-      <AInput name="meetUrl" label="Google Meet link" type="url" placeholder="https://meet.google.com/abc-defg-hij" />
+      <AInput
+        name="meetUrl"
+        label="Google Meet link"
+        type="url"
+        placeholder="https://meet.google.com/abc-defg-hij"
+        hint="Leave empty to get a new Meet link from Google Calendar (when it's connected)."
+      />
+      <AClashOverride />
     </ActionForm>
   );
 }
@@ -253,6 +262,11 @@ async function Rules() {
       <li>Unused sessions expire at the end of the month.</li>
     </ul>
   );
+}
+
+async function CalendarSection({ searchParams }: { searchParams: SearchParams }) {
+  const sp = await searchParams;
+  return <CalendarCard result={one(sp.calendar)} />;
 }
 
 async function GenerateForm() {
@@ -281,10 +295,13 @@ export default function SchedulePage({ searchParams }: { searchParams: SearchPar
       <Suspense fallback={<PaneSkeleton cards={0} />}>
         <NeedsAttention />
       </Suspense>
+      <Suspense fallback={<PaneSkeleton cards={1} />}>
+        <CalendarSection searchParams={searchParams} />
+      </Suspense>
       <Card className="stack">
         <h3>Make classes from weekly slots</h3>
         <p className="muted small">
-          Adds a class for every weekly slot in these dates, with the student&rsquo;s Meet link. Weeks that already have a class are skipped,
+          Adds a class for every weekly slot in these dates, with the student&rsquo;s Meet link, and puts them on Google Calendar when it&rsquo;s connected. Weeks that already have a class are skipped,
           so it&rsquo;s safe to run again. Set slots on each student&rsquo;s page.
         </p>
         <Suspense fallback={<p className="muted small">Loading…</p>}>

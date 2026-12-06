@@ -7,7 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { LinkButton } from "@/components/ui/button";
 import { ErrorState, PaneSkeleton } from "@/components/ui/states";
-import { ActionForm, AInput, ASelect, ATextArea } from "@/components/admin/action-form";
+import { AClashOverride, ActionForm, AInput, ASelect, ATextArea } from "@/components/admin/action-form";
 import { WaReminder } from "@/components/admin/wa-reminder";
 import { requireAdmin } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
@@ -325,8 +325,9 @@ async function StudentDetail({ params }: { params: Params }) {
               label="Google Meet link"
               type="url"
               placeholder="https://meet.google.com/abc-defg-hij"
-              hint="Use the student's recurring Meet link. Every class from this slot gets it."
+              hint="Use the student's recurring Meet link. Every class from this slot gets it. Leave empty to get a Meet link per class from Google Calendar."
             />
+            <AClashOverride />
           </ActionForm>
         </details>
       </Card>
