@@ -19,7 +19,7 @@ export const DEFAULT_HOME_COPY: HomeCopy = {
   heroEyebrow: "Guitar · Piano · Vocals · Live online",
   heroTitle: "Play the songs you love, starting in week one.",
   heroSubtitle:
-    "Live online guitar, piano and vocal lessons with working musicians. Learn one-on-one or in small batches, at times that fit around school and work.",
+    "Tired of learning from YouTube and getting nowhere? With the right guidance you can play any song and sing along. Live online lessons with certified teachers, one-on-one or in small batches.",
   announcement: null,
   proof: [
     { value: "4", label: "certified teachers" },
@@ -53,9 +53,21 @@ export const INSTRUMENTS = [
   {
     key: "vocals",
     name: "Vocals",
-    text: "Hindustani and Western. Breath support, pitch and confidence on the mic.",
-    points: ["Sargam and alankars", "Chest, head and mixed voice", "Performance and mic technique"],
+    text: "Western vocals. Breath support, pitch and confidence, so you can sing along to the songs you love.",
+    points: ["Breathing, pitch and warm-ups", "Chest, head and mixed voice", "Performance and mic technique"],
   },
 ] as const;
+
+/** The founder's story, from the school's current website. */
+export const FOUNDER = {
+  name: "Nikhil Xavier D'Souza",
+  role: "Founder and lead guitar teacher",
+  photoUrl: "https://musiclessonsbynxd.com/assets/images/image01.jpg",
+  paragraphs: [
+    "After 13 years in IT as a Data Science Product Manager, Nikhil left the corporate rat race to teach music and coach fitness full time.",
+    "He is a Grade 8 classical fingerstyle guitarist and Grade 5 vocalist who also teaches rock, acoustic, keyboard and Western vocals. He teaches kids from age 4 and adults of all ages.",
+    "His belief is simple: music should be a part of every family.",
+  ],
+} as const;
 
 export const SESSION_MINUTES_DEFAULT = 30;
