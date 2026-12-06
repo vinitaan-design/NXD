@@ -144,3 +144,8 @@ export function AClashOverride() {
     </div>
   );
 }
+
+/** The server's error for a field in the surrounding ActionForm, if any. */
+export function useFieldError(name: string): string | undefined {
+  return useContext(ErrorsContext)?.[name];
+}

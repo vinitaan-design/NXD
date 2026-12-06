@@ -32,6 +32,7 @@ export const ADMIN_NAV: readonly NavItem[] = [
   { key: "students", label: "Students", href: "/admin/students", phase: 3, summary: "Students and families, with monthly lesson and payment tracking." },
   { key: "schedule", label: "Scheduling", href: "/admin/schedule", phase: 3, summary: "Classes, weekly slots, reschedule requests and Meet links." },
   { key: "payments", label: "Payments", href: "/admin/payments", phase: 3, summary: "Record UPI and bank payments, invoices and reminders." },
+  { key: "sheet-music", label: "Sheet music", href: "/admin/sheet-music", phase: 3, summary: "Sheet music with demo videos and backing tracks, assigned to students." },
   { key: "curriculum", label: "Curriculum", href: "/admin/curriculum", phase: 5, summary: "Courses, lesson plans and feedback." },
   { key: "pricing", label: "Pricing & discounts", href: "/admin/pricing", phase: 3, summary: "Plans, beta pricing, custom family prices and coupons." },
   { key: "blog", label: "Blog", href: "/admin/blog", phase: 6, summary: "Write posts and schedule publishing." },

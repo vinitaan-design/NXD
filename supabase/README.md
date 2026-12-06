@@ -13,6 +13,7 @@ Migrations live in `supabase/migrations` and are applied in filename order.
 | `20261206000002_public_enquiries.sql` | `submit_enquiry()` for the website's trial and contact forms (validated and throttled) |
 | `20261206000003_admin_core.sql` | Admin core: subscriptions and invoices for families without a login, invoice numbers, payments that settle invoices, classes from weekly slots, and the atomic `admin_*` functions (record payment, make classes, move a class, mark attendance, month summary). Every admin write is audited by trigger |
 | `20261206000004_google_calendar.sql` | Google Calendar link: one admin-only `calendar_connection` row (account, calendar, teacher, refresh token encrypted by the app with `GOOGLE_TOKEN_KEY`), plus `classes.gcal_synced_*` snapshots so sync can tell whether NXD or Google Calendar changed a class |
+| `20261206000005_sheet_music.sql` | Sheet music library: `sheet_music` pieces with permanent per-instrument codes (GTR-0001), `sheet_music_assignments`, `admin_duplicate_sheet_music()`, and the private `sheet-music` storage bucket (20 MB, PDF and audio). Families read only pieces and files assigned to their students |
 
 ## Tables at a glance
 

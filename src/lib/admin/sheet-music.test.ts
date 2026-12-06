@@ -1,0 +1,78 @@
+import { describe, expect, it } from "vitest";
+import { describePiece, fileProblem, isPiecePath, pieceSchema, storagePath, youtubeEmbedUrl, youtubeId } from "./sheet-music";
+
+const folder = "3f2a9c1e-5b7d-4e8a-9c21-7d4e5f6a8b90";
+
+describe("youtubeId", () => {
+  it("reads the usual YouTube link shapes", () => {
+    expect(youtubeId("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=10")).toBe("dQw4w9WgXcQ");
+    expect(youtubeId("https://youtu.be/dQw4w9WgXcQ?si=x")).toBe("dQw4w9WgXcQ");
+    expect(youtubeId("https://m.youtube.com/shorts/dQw4w9WgXcQ")).toBe("dQw4w9WgXcQ");
+    expect(youtubeId("https://www.youtube.com/embed/dQw4w9WgXcQ")).toBe("dQw4w9WgXcQ");
+  });
+  it("rejects other sites and junk", () => {
+    expect(youtubeId("https://vimeo.com/123456")).toBeNull();
+    expect(youtubeId("https://youtube.com.evil.example/watch?v=dQw4w9WgXcQ")).toBeNull();
+    expect(youtubeId("not a link")).toBeNull();
+    expect(youtubeId("javascript:alert(1)")).toBeNull();
+  });
+  it("embeds without tracking cookies", () => {
+    expect(youtubeEmbedUrl("https://www.youtube.com/watch?v=dQw4w9WgXcQ")).toBe("https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ");
+  });
+});
+
+describe("describePiece", () => {
+  it("lists what the piece includes", () => {
+    expect(
+      describePiece({ title: "Happy Birthday", composer: "Traditional", instrument: "guitar", difficulty: "beginner", hasDemo: true, hasBackingVideo: false, hasBackingAudio: true }),
+    ).toBe(
+      "Beginner guitar piece: Happy Birthday (Traditional). Includes sheet music, a demo video and a backing track you can download. Take it slowly and get each part clean before speeding up.",
+    );
+    expect(
+      describePiece({ title: "Ave Maria", composer: null, instrument: "vocals", difficulty: "advanced", hasDemo: false, hasBackingVideo: false, hasBackingAudio: false }),
+    ).toMatch(/^Advanced vocal piece: Ave Maria\. Includes sheet music\. /);
+  });
+});
+
+describe("files", () => {
+  it("checks type and size", () => {
+    expect(fileProblem("pdf", { type: "application/pdf", size: 1000, name: "a.pdf" })).toBeNull();
+    expect(fileProblem("pdf", { type: "image/png", size: 1000, name: "a.png" })).toBe("Choose a PDF file.");
+    expect(fileProblem("pdf", { type: "application/pdf", size: 21 * 1024 * 1024, name: "a.pdf" })).toMatch(/over 20 MB/);
+    expect(fileProblem("audio", { type: "", size: 1000, name: "track.MP3" })).toBeNull();
+  });
+  it("builds and recognises upload paths", () => {
+    const p = storagePath(folder, "audio", "My Track.MP3", 1765000000000);
+    expect(p).toBe(`pieces/${folder}/audio-1765000000000.mp3`);
+    expect(isPiecePath(p, "audio")).toBe(true);
+    expect(isPiecePath(p, "pdf")).toBe(false);
+    expect(isPiecePath("pieces/../secrets/pdf-1765000000000.pdf", "pdf")).toBe(false);
+  });
+});
+
+describe("pieceSchema", () => {
+  const base = {
+    title: "  Happy Birthday ",
+    composer: "",
+    instrument: "guitar",
+    difficulty: "beginner",
+    description: "",
+    pdfPath: `pieces/${folder}/pdf-1765000000000.pdf`,
+    audioPath: "",
+    demoVideoUrl: "https://youtu.be/dQw4w9WgXcQ",
+    backingVideoUrl: "",
+  };
+  it("cleans a valid piece", () => {
+    const r = pieceSchema.parse(base);
+    expect(r.title).toBe("Happy Birthday");
+    expect(r.composer).toBeNull();
+    expect(r.demoVideoUrl).toBe("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+    expect(r.audioPath).toBeNull();
+    expect(r.id).toBeNull();
+  });
+  it("needs the PDF and a YouTube video link", () => {
+    expect(pieceSchema.safeParse({ ...base, pdfPath: "" }).success).toBe(false);
+    expect(pieceSchema.safeParse({ ...base, demoVideoUrl: "https://vimeo.com/1" }).success).toBe(false);
+    expect(pieceSchema.safeParse({ ...base, instrument: "drums" }).success).toBe(false);
+  });
+});
