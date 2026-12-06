@@ -10,6 +10,8 @@ Migrations live in `supabase/migrations` and are applied in filename order.
 | `20261205000004_v1_gaps.sql` | Batches, availability, testimonials, lesson progress, order items, plan packs, account deletion |
 | `20261205000005_prd_decisions.sql` | Product decisions of 5 Dec 2026: billing mode (manual UPI now, Razorpay last), custom and grandfathered prices, 30-min default session length, fixed weekly 1-on-1 slots, session-use rules and `sessions_used()`, instrument flags, consent timestamps, lead UTM and account link, portal invites, manual WhatsApp reminders, currency |
 | `20261206000001_auth_access.sql` | Admin allowlist, linking new logins to imported families, and `my_access()` for roles and free/paid tier |
+| `20261206000002_public_enquiries.sql` | `submit_enquiry()` for the website's trial and contact forms (validated and throttled) |
+| `20261206000003_admin_core.sql` | Admin core: subscriptions and invoices for families without a login, invoice numbers, payments that settle invoices, classes from weekly slots, and the atomic `admin_*` functions (record payment, make classes, move a class, mark attendance, month summary). Every admin write is audited by trigger |
 
 ## Tables at a glance
 
@@ -25,7 +27,9 @@ Migrations live in `supabase/migrations` and are applied in filename order.
 - Admins (`profiles.role = 'admin'`) can read and write everything; the audit log is append-only.
 - Visitors can read active programs, priced plans, public teachers, published posts, site content and public settings.
 - A signed-in client can read their own profile and only the students on their account, with those students' months, payments, invoices, classes, homework, recordings and exams.
-- Users can't change their own `role`; payments, invoices and subscriptions are written server-side only.
+- Users can't change their own `role`; payments, invoices and subscriptions are written by admins only.
+- Admin screens change several rows at once only through `admin_*` functions, which run with the caller's rights and raise `forbidden` for non-admins. Their named errors (`teacher_busy`, `invoice_not_open`…) are turned into plain messages in `src/lib/admin/schedule.ts`.
+- `audit_log` gets a row (with before/after) for every insert, update or delete a signed-in user makes on students, families, notes, plans, coupons, subscriptions, invoices, payments, allocations, weekly slots, reschedule requests and settings, plus class and attendance changes. Imports with no signed-in user are not logged.
 - Visitors write trial requests and contact messages only through `public.submit_enquiry()` (validated, throttled to 3 per phone or email and 60 site-wide per 10 minutes). They can never read `leads`.
 - Public contact details and social links live in `school_settings` keys `contact` and `social`; the website shows fallbacks until an admin fills them in.
 
