@@ -16,7 +16,12 @@ export const metadata: Metadata = { title: "Feedback & enquiries" };
 
 const STATUS_TONE: Record<LeadStatus, Tone> = { new: "accent", contacted: "brand", trial: "brand", won: "good", lost: "neutral" };
 
-const SOURCE_LABEL: Record<string, string> = { website_trial: "Trial request", website_contact: "Contact message" };
+const SOURCE_LABEL: Record<string, string> = {
+  website_trial: "Trial request",
+  website_contact: "Contact message",
+  portal_trial: "Trial request (portal)",
+  portal_plan: "Plan request (portal)",
+};
 
 function when(iso: string): string {
   return new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
@@ -28,7 +33,7 @@ async function Enquiries() {
   const { data, error } = await supabase
     .from("leads")
     .select("id, name, phone, email, instrument, age_band, preferred_time, message, source, status, created_at")
-    .in("source", ["website_trial", "website_contact"])
+    .in("source", ["website_trial", "website_contact", "portal_trial", "portal_plan"])
     .order("created_at", { ascending: false })
     .limit(50);
   if (error) return <ErrorState title="Enquiries didn't load">Refresh the page to try again.</ErrorState>;

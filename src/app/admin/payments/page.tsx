@@ -31,6 +31,8 @@ interface OpenInvoice {
   month: string | null;
   due_on: string | null;
   sent_at: string | null;
+  reported_paid_at: string | null;
+  reported_reference: string | null;
   status: "draft" | "open" | "paid" | "partially_paid" | "void" | "uncollectible";
   amount_inr: number;
   discount_inr: number;
@@ -46,7 +48,7 @@ async function loadOpenInvoices() {
   return supabase
     .from("invoices")
     .select(
-      "id, number, month, due_on, sent_at, status, amount_inr, discount_inr, student_id, household_id, payment_allocations(amount_inr), students(id, full_name, guardian_name, contact_phone), households(id, name)",
+      "id, number, month, due_on, sent_at, reported_paid_at, reported_reference, status, amount_inr, discount_inr, student_id, household_id, payment_allocations(amount_inr), students(id, full_name, guardian_name, contact_phone), households(id, name)",
     )
     .in("status", ["open", "partially_paid"])
     .order("due_on", { ascending: true })
@@ -148,6 +150,15 @@ async function OpenInvoices() {
                 <td className="nowrap">
                   {i.due_on ? fmtDate(i.due_on) : "—"} {late ? <Chip tone="bad">Overdue</Chip> : <Chip tone={INVOICE_STATUS_TONE[i.status]}>{INVOICE_STATUS_LABEL[i.status]}</Chip>}
                   {i.sent_at ? <div className="muted small">Reminded {fmtDate(i.sent_at)}</div> : null}
+                  {i.reported_paid_at ? (
+                    <div className="small">
+                      <Chip tone="brand">Family says paid</Chip>{" "}
+                      <span className="muted">
+                        {fmtDate(i.reported_paid_at)}
+                        {i.reported_reference ? ` · ref ${i.reported_reference}` : ""}
+                      </span>
+                    </div>
+                  ) : null}
                 </td>
                 <td>
                   <div className="actions">

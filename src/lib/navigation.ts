@@ -18,10 +18,11 @@ export interface NavItem {
 export const PORTAL_NAV: readonly NavItem[] = [
   { key: "overview", label: "Overview", href: "/portal", phase: 1, summary: "Your next class, plan and getting-started lessons." },
   { key: "calendar", label: "Calendar", href: "/portal/calendar", phase: 4, summary: "Your class dates, times and Google Meet links. Free accounts can view the school calendar." },
-  { key: "lessons", label: "Lessons", href: "/portal/lessons", phase: 4, summary: "Getting-started lessons for guitar, piano and vocals." },
-  { key: "assignments", label: "Assignments", href: "/portal/assignments", phase: 5, paidOnly: true, summary: "Practice work from your teacher, with feedback." },
-  { key: "progress", label: "Progress", href: "/portal/progress", phase: 5, paidOnly: true, summary: "Lessons completed, practice streak and your teacher's notes." },
-  { key: "videos", label: "Class videos", href: "/portal/videos", phase: 5, paidOnly: true, summary: "Recordings of your live classes." },
+  { key: "lessons", label: "Lessons", href: "/portal/lessons", phase: 4, summary: "Getting-started lessons for guitar, piano and vocals, and your class history." },
+  { key: "music", label: "My music", href: "/portal/music", phase: 4, paidOnly: true, summary: "Sheet music from your teacher, with demo videos and backing tracks." },
+  { key: "assignments", label: "Homework", href: "/portal/assignments", phase: 4, paidOnly: true, summary: "Practice work from your teacher, with feedback." },
+  { key: "progress", label: "Progress", href: "/portal/progress", phase: 4, paidOnly: true, summary: "Classes attended, lessons completed and your teacher's notes." },
+  { key: "videos", label: "Class videos", href: "/portal/videos", phase: 4, paidOnly: true, summary: "Recordings of your live classes." },
   { key: "payments", label: "Payments", href: "/portal/payments", phase: 4, summary: "Invoices, UPI payment details and receipts." },
   { key: "subscription", label: "Subscription", href: "/portal/subscription", phase: 4, summary: "Your plan, sessions left this month and how to change plans." },
   { key: "profile", label: "Profile", href: "/portal/profile", phase: 4, summary: "Student details, goals and contact info." },
@@ -46,7 +47,7 @@ export function findNavItem(items: readonly NavItem[], key: string): NavItem | u
 }
 
 /** Every phase up to and including this one has shipped its pages. */
-export const BUILT_THROUGH_PHASE: Phase = 3;
+export const BUILT_THROUGH_PHASE: Phase = 4;
 
 export function isBuilt(item: NavItem): boolean {
   return item.phase <= BUILT_THROUGH_PHASE;

@@ -690,6 +690,8 @@ export type Database = {
           lesson_id: string | null
           rating: number | null
           student_id: string
+          student_note: string | null
+          submitted_at: string | null
           title: string
           video_path: string | null
         }
@@ -705,6 +707,8 @@ export type Database = {
           lesson_id?: string | null
           rating?: number | null
           student_id: string
+          student_note?: string | null
+          submitted_at?: string | null
           title: string
           video_path?: string | null
         }
@@ -719,6 +723,8 @@ export type Database = {
           lesson_id?: string | null
           rating?: number | null
           student_id?: string
+          student_note?: string | null
+          submitted_at?: string | null
           title?: string
           video_path?: string | null
         }
@@ -798,6 +804,8 @@ export type Database = {
           number: string | null
           paid_at: string | null
           program_id: number | null
+          reported_paid_at: string | null
+          reported_reference: string | null
           sent_at: string | null
           status: Database["public"]["Enums"]["invoice_status"]
           student_id: string | null
@@ -820,6 +828,8 @@ export type Database = {
           number?: string | null
           paid_at?: string | null
           program_id?: number | null
+          reported_paid_at?: string | null
+          reported_reference?: string | null
           sent_at?: string | null
           status?: Database["public"]["Enums"]["invoice_status"]
           student_id?: string | null
@@ -841,6 +851,8 @@ export type Database = {
           number?: string | null
           paid_at?: string | null
           program_id?: number | null
+          reported_paid_at?: string | null
+          reported_reference?: string | null
           sent_at?: string | null
           status?: Database["public"]["Enums"]["invoice_status"]
           student_id?: string | null
@@ -2656,6 +2668,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      add_family_student: {
+        Args: {
+          p_age_band?: string
+          p_full_name: string
+          p_goals?: string
+          p_program_id?: number
+        }
+        Returns: string
+      }
       admin_create_class: {
         Args: {
           p_duration_min: number
@@ -2665,6 +2686,14 @@ export type Database = {
           p_starts_at: string
           p_student_id: string
           p_teacher_id?: string
+        }
+        Returns: string
+      }
+      admin_create_portal_invite: {
+        Args: {
+          p_channel: Database["public"]["Enums"]["invite_channel"]
+          p_household_id: string
+          p_sent_to: string
         }
         Returns: string
       }
@@ -2725,12 +2754,79 @@ export type Database = {
         }
         Returns: string
       }
+      claim_portal_invite: {
+        Args: {
+          p_token: string
+        }
+        Returns: string
+      }
       my_access: {
         Args: never
         Returns: {
           role: Database["public"]["Enums"]["user_role"]
           student_count: number
           tier: string
+        }[]
+      }
+      payment_instructions: {
+        Args: never
+        Returns: Json
+      }
+      peek_portal_invite: {
+        Args: {
+          p_token: string
+        }
+        Returns: {
+          family_name: string
+          state: string
+        }[]
+      }
+      portal_request: {
+        Args: {
+          p_kind: string
+          p_message?: string
+          p_plan_id?: number
+          p_preferred_time?: string
+          p_student_id: string
+        }
+        Returns: string
+      }
+      report_invoice_paid: {
+        Args: {
+          p_invoice_id: string
+          p_reference?: string
+        }
+        Returns: undefined
+      }
+      request_reschedule: {
+        Args: {
+          p_class_id: string
+          p_reason?: string
+          p_requested_slot: string
+          p_student_id: string
+        }
+        Returns: string
+      }
+      reschedule_options: {
+        Args: {
+          p_class_id: string
+        }
+        Returns: {
+          starts_at: string
+        }[]
+      }
+      school_timetable: {
+        Args: {
+          p_from: string
+          p_to: string
+        }
+        Returns: {
+          duration_min: number
+          id: string
+          program_name: string
+          starts_at: string
+          teacher_name: string
+          title: string
         }[]
       }
       sessions_used: {
@@ -2753,6 +2849,19 @@ export type Database = {
           p_preferred_time?: string
         }
         Returns: string
+      }
+      submit_homework: {
+        Args: {
+          p_homework_id: string
+          p_note: string
+        }
+        Returns: undefined
+      }
+      withdraw_reschedule_request: {
+        Args: {
+          p_request_id: string
+        }
+        Returns: undefined
       }
     }
     Enums: {
