@@ -28,6 +28,14 @@ npm run dev                  # http://localhost:3000
 
 CI runs all of these on every pull request.
 
+## Deploying (Vercel)
+
+The Vercel project imports this repo at the root with the Next.js preset. Every pull request gets a preview URL; `main` deploys to production.
+
+1. Vercel > Project Settings > Environment Variables (Production and Preview): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and `NEXT_PUBLIC_SITE_URL` for production only.
+2. Supabase > Authentication > URL Configuration: set the Site URL to the production URL, and add `https://<production-domain>/**` and `https://*-<vercel-team>.vercel.app/**` to Redirect URLs so email links and Google sign-in can return to previews.
+3. Supabase > Authentication > Providers > Google: turn it on with a Google Cloud OAuth client whose redirect URI is `https://<project-ref>.supabase.co/auth/v1/callback`.
+
 ## How it is organised
 
 ```
