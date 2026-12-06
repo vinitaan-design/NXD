@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { ErrorState, PaneSkeleton } from "@/components/ui/states";
 import { ActionForm, AInput, ATextArea } from "@/components/admin/action-form";
+import { InviteForm } from "@/components/admin/invite-form";
 import { PaymentForm, type PayableFamily } from "@/components/admin/payment-form";
 import { requireAdmin } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
@@ -26,11 +27,11 @@ async function FamilyDetail({ params }: { params: Params }) {
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
   const supabase = await createClient();
-  const [family, members, invoices, payments] = await Promise.all([
+  const [family, members, invoices, payments, invites] = await Promise.all([
     supabase.from("households").select("id, name, notes, account_id, created_at").eq("id", id).maybeSingle(),
     supabase
       .from("students")
-      .select("id, full_name, status, program_id, programs(name), subscriptions(status, plans(name))")
+      .select("id, full_name, status, program_id, contact_phone, contact_email, guardian_name, programs(name), subscriptions(status, plans(name))")
       .eq("household_id", id)
       .order("full_name"),
     supabase
@@ -45,6 +46,12 @@ async function FamilyDetail({ params }: { params: Params }) {
       .eq("household_id", id)
       .order("paid_on", { ascending: false })
       .limit(24),
+    supabase
+      .from("portal_invites")
+      .select("id, channel, sent_to, created_at, expires_at, claimed_at, revoked_at")
+      .eq("household_id", id)
+      .order("created_at", { ascending: false })
+      .limit(3),
   ]);
   if (family.error || members.error) return <ErrorState title="This family didn't load">Refresh the page to try again.</ErrorState>;
   if (!family.data) notFound();
@@ -111,6 +118,30 @@ async function FamilyDetail({ params }: { params: Params }) {
           <p className="muted small">No students in this family. Move a student here from their Details form.</p>
         )}
       </Card>
+
+      {!f.account_id ? (
+        <Card className="stack">
+          <h3>Invite to the student portal</h3>
+          <p className="muted small">
+            Send the parent a one-time link. They open it, sign in with Google or any email, and see this family&rsquo;s classes, Meet links and
+            invoices.
+          </p>
+          {(invites.data ?? [])
+            .filter((i) => !i.claimed_at && !i.revoked_at && new Date(i.expires_at) > new Date())
+            .slice(0, 1)
+            .map((i) => (
+              <p key={i.id} className="small">
+                Last link went to {i.sent_to} on {fmtDate(i.created_at)} and works until {fmtDate(i.expires_at)}.
+              </p>
+            ))}
+          <InviteForm
+            householdId={f.id}
+            familyName={f.name}
+            phone={members.data.find((m) => m.contact_phone)?.contact_phone ?? null}
+            email={members.data.find((m) => m.contact_email)?.contact_email ?? null}
+          />
+        </Card>
+      ) : null}
 
       <Card className="stack">
         <h3>Record a payment from this family</h3>
