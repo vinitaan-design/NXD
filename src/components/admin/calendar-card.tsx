@@ -85,8 +85,16 @@ export async function CalendarCard({ result }: { result?: string }) {
         <h3>Google Calendar</h3>
         {banner}
         <p className="muted small">
-          Not set up on the server yet. Add {link.detail} to the Vercel environment variables, then redeploy. After that, the teacher can connect their
-          calendar here.
+          {link.reason === "missing" ? (
+            <>Not set up on the server yet: {link.detail} is missing from the Vercel environment variables. Add it, then redeploy.</>
+          ) : (
+            <>
+              Not set up on the server yet: {link.detail} {link.detail.includes(",") ? "aren't" : "isn't"} in the right format in Vercel.
+              GOOGLE_TOKEN_KEY must be 32 random bytes in base64 (44 characters ending in &ldquo;=&rdquo;), and GOOGLE_CLIENT_ID ends in
+              &ldquo;.apps.googleusercontent.com&rdquo;. Fix it, then redeploy.
+            </>
+          )}{" "}
+          After that, the teacher can connect their calendar here.
         </p>
       </Card>
     );

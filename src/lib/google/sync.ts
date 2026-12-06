@@ -11,7 +11,7 @@ import { checkWindow, classDrift, slotStarts, type CalEvent, type ClashResult, t
 export const SYNC_DAYS = 56;
 
 export type CalendarLink =
-  | { state: "off"; detail: string }
+  | { state: "off"; reason: "missing" | "invalid"; detail: string }
   | { state: "disconnected"; config: GoogleConfig }
   | { state: "broken"; email: string; reason: "key" | "revoked" | "unreachable" }
   | {
@@ -27,7 +27,7 @@ export type CalendarLink =
 /** The class calendar and a fresh access token, read once per request. Never throws. */
 export const getCalendarLink = cache(async (): Promise<CalendarLink> => {
   const cfg = readGoogleConfig();
-  if (!cfg.ok) return { state: "off", detail: cfg.detail };
+  if (!cfg.ok) return { state: "off", reason: cfg.reason, detail: cfg.detail };
   const supabase = await createClient();
   const { data: row } = await supabase
     .from("calendar_connection")
