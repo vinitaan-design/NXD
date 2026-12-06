@@ -53,11 +53,14 @@ export async function signIn(_prev: FormState, formData: FormData): Promise<Form
 
 export async function signUp(_prev: FormState, formData: FormData): Promise<FormState> {
   const raw = formValues(formData);
-  const parsed = signUpSchema.safeParse(raw);
+  const instruments = formData.getAll("instrument").filter((v): v is string => typeof v === "string");
+  const parsed = signUpSchema.safeParse({ ...raw, instruments });
+  // Ticked instruments go back to the form as one comma-separated value.
+  raw.instrument = instruments.join(",");
   if (!parsed.success) {
     return { status: "error", message: "Check the highlighted fields.", fieldErrors: fieldErrorsFrom(parsed.error), values: keepValues(raw) };
   }
-  const { fullName, email, phone, instrument, password } = parsed.data;
+  const { fullName, email, phone, instruments: programs, password } = parsed.data;
   const supabase = await createClient();
   const origin = await getSiteOrigin();
   const { data, error } = await supabase.auth.signUp({
@@ -66,7 +69,8 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
     options: {
       emailRedirectTo: `${origin}/auth/callback?next=/portal`,
       // Only used to fill in the new student's own record after the email is verified.
-      data: { full_name: fullName, phone, program: instrument },
+      // "programs" is every ticked instrument; the first is the main one.
+      data: { full_name: fullName, phone, programs },
     },
   });
   if (error) return { status: "error", message: friendlyAuthError(error.code, GENERIC_ERROR), values: keepValues(raw) };

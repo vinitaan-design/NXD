@@ -2264,6 +2264,7 @@ export type Database = {
           guardian_name: string | null
           household_id: string | null
           id: string
+          interested_program_ids: number[]
           instagram: string | null
           legacy_key: string | null
           level: string | null
@@ -2298,6 +2299,7 @@ export type Database = {
           guardian_name?: string | null
           household_id?: string | null
           id?: string
+          interested_program_ids?: number[]
           instagram?: string | null
           legacy_key?: string | null
           level?: string | null
@@ -2331,6 +2333,7 @@ export type Database = {
           guardian_name?: string | null
           household_id?: string | null
           id?: string
+          interested_program_ids?: number[]
           instagram?: string | null
           legacy_key?: string | null
           level?: string | null

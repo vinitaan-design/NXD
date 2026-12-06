@@ -12,9 +12,11 @@ export const SIGNUP_INSTRUMENTS = [
   { value: "vocals", label: "Vocals" },
   { value: "ukulele", label: "Ukulele" },
   { value: "drums", label: "Drums" },
+  { value: "music-theory", label: "Music theory" },
 ] as const;
 
-const instrumentValues = SIGNUP_INSTRUMENTS.map((i) => i.value) as [string, ...string[]];
+export type SignupInstrument = (typeof SIGNUP_INSTRUMENTS)[number]["value"];
+const instrumentValues = SIGNUP_INSTRUMENTS.map((i) => i.value) as [SignupInstrument, ...SignupInstrument[]];
 
 export const signInSchema = z.object({
   email,
@@ -29,7 +31,11 @@ export const signUpSchema = z.object({
     .string()
     .trim()
     .regex(/^\+?[0-9 ]{8,18}$/, { message: "Enter a WhatsApp number with country code, like +91 98765 43210." }),
-  instrument: z.enum(instrumentValues, { message: "Choose an instrument." }),
+  instruments: z
+    .array(z.enum(instrumentValues, { message: "Choose from the list." }))
+    .min(1, { message: "Choose at least one instrument." })
+    .max(SIGNUP_INSTRUMENTS.length)
+    .transform((list) => [...new Set(list)]),
   password,
 });
 

@@ -51,7 +51,7 @@ async function StudentDetail({ params }: { params: Params }) {
       supabase
         .from("students")
         .select(
-          "id, full_name, guardian_name, contact_phone, contact_email, program_id, level, status, goals, session_duration_min, household_id, monthly_fee_inr, classes_per_month, needs_review, account_id, first_contact_on, created_at, program:programs(name), household:households(id, name, account_id)",
+          "id, full_name, guardian_name, contact_phone, contact_email, program_id, interested_program_ids, level, status, goals, session_duration_min, household_id, monthly_fee_inr, classes_per_month, needs_review, account_id, first_contact_on, created_at, program:programs(name), household:households(id, name, account_id)",
         )
         .eq("id", id)
         .maybeSingle(),
@@ -104,6 +104,10 @@ async function StudentDetail({ params }: { params: Params }) {
   if (student.error) return <ErrorState title="This student didn't load">Refresh the page to try again.</ErrorState>;
   if (!student.data) notFound();
   const s = student.data;
+  const alsoInterested = s.interested_program_ids
+    .filter((pid) => pid !== s.program_id)
+    .map((pid) => programs.find((o) => o.value === String(pid))?.label)
+    .filter((label): label is string => Boolean(label));
   const current = (subs.data ?? []).find((x) => CURRENT.includes(x.status));
   const month = summary.data?.find((r) => r.student_id === id);
   const planLength = current?.plans?.session_duration_min ?? 30;
@@ -151,6 +155,7 @@ async function StudentDetail({ params }: { params: Params }) {
           <div className="row small" style={{ marginTop: 6, gap: 6 }}>
             <Chip tone={STUDENT_STATUS_TONE[s.status]}>{STUDENT_STATUS_LABEL[s.status]}</Chip>
             {s.program ? <Chip>{s.program.name}</Chip> : null}
+            {alsoInterested.length > 0 ? <Chip>Also interested in {alsoInterested.join(", ")}</Chip> : null}
             {s.level ? <Chip>{s.level}</Chip> : null}
             {s.household?.account_id || s.account_id ? <Chip tone="good">Portal login</Chip> : <Chip>No portal login yet</Chip>}
             {s.needs_review ? <Chip tone="warn">Imported details to check</Chip> : null}
