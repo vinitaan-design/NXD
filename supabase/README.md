@@ -7,6 +7,8 @@ Migrations live in `supabase/migrations` and are applied in filename order.
 | `20261205000001_core_schema.sql` | All tables, enums, indexes and row level security |
 | `20261205000002_seed_reference_data.sql` | Programs, the four plans (hidden until priced), teachers from the current site, default school settings |
 | `20261205000003_households.sql` | Households (families) as the billing unit, and payment allocations to split one payment across students and programs |
+| `20261205000004_v1_gaps.sql` | Batches, availability, testimonials, lesson progress, order items, plan packs, account deletion |
+| `20261206000001_auth_access.sql` | Admin allowlist, linking new logins to imported families, and `my_access()` for roles and free/paid tier |
 
 ## Tables at a glance
 
@@ -23,6 +25,21 @@ Migrations live in `supabase/migrations` and are applied in filename order.
 - Visitors can read active programs, priced plans, public teachers, published posts, site content and public settings.
 - A signed-in client can read their own profile and only the students on their account, with those students' months, payments, invoices, classes, homework, recordings and exams.
 - Users can't change their own `role`; payments, invoices and subscriptions are written server-side only.
+
+## Sign-in and account linking
+
+- Admins: add an email to `admin_allowlist` (or use `/admin/access`). That account becomes an admin when it verifies its email; removing the email demotes it.
+- When a login's email is verified (Google sign-in is verified immediately), `private.link_account()` looks for imported students with the same contact email:
+  - one family matches and it has no login yet: the family is linked, and the parent sees its students and history;
+  - several families match: nothing is linked, the students get `needs_review`, and the audit log records it;
+  - the family already has a different login: nothing is linked, and the audit log records a conflict;
+  - no match: a new family is created with one `lead` student from the sign-up form.
+- Matching only ever uses the verified email. Name, phone and instrument from the sign-up form only fill in the new family's own records.
+- `public.my_access()` returns the caller's role, `free` / `paid` tier and number of students.
+
+## Tests
+
+`supabase/tests/run.sh` applies every migration (twice, to prove they are idempotent) to a scratch Postgres with stand-ins for Supabase's roles and `auth` schema, then runs `*_test.sql`. CI runs it on every pull request.
 
 ## Historical data
 
