@@ -371,3 +371,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .cal .ev.off { background: var(--sunk); color: var(--muted); text-decoration: line-through; }
 .cal .cnt { display: none; font-size: 0.7rem; font-weight: 600; color: var(--brand); }
 @media (max-width: 600px) { .cal .day { min-height: 52px; } .cal .ev { display: none; } .cal .cnt { display: inline; } }
+
+/* ---------------------------------------------------------------------------
+   Student portal
+   --------------------------------------------------------------------------- */
+.article { font-size: 1rem; line-height: 1.7; }
+.article p { max-width: 65ch; }
+@media print {
+  .hdr, .rail, .footer, .btn, .pane-hd .small { display: none !important; }
+  .shell { display: block; }
+  .card { box-shadow: none; border-color: #999; }
+}

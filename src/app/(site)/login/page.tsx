@@ -13,6 +13,7 @@ export const metadata: Metadata = { title: "Log in" };
 const ERRORS: Record<string, string> = {
   link: "That link has expired or was already used. Log in, or request a new link.",
   google: "Google sign-in didn't finish. Try again, or log in with your email.",
+  invite: "That invite link isn't complete. Copy the whole link from NXD's message and open it again.",
 };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -24,6 +25,11 @@ async function LoginBody({ searchParams }: { searchParams: SearchParams }) {
   return (
     <>
       {error ? <Alert tone="bad">{error}</Alert> : null}
+      {next === "/portal/invite" ? (
+        <Alert tone="brand">
+          Log in, or create a free account with any email or Google, to connect your family&rsquo;s invite from NXD.
+        </Alert>
+      ) : null}
       <Card className="stack">
         <GoogleButton next={next} />
         <div className="divider">or with email</div>

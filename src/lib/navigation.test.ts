@@ -13,7 +13,7 @@ describe("navigation", () => {
     expect(placeholderSections(ADMIN_NAV)).not.toContain("feedback");
     for (const key of ["students", "schedule", "payments", "pricing"]) expect(placeholderSections(ADMIN_NAV)).not.toContain(key);
     expect(placeholderSections(ADMIN_NAV)).toContain("curriculum");
-    expect(placeholderSections(PORTAL_NAV)).toContain("assignments");
+    expect(placeholderSections(PORTAL_NAV)).toEqual([]);
   });
   it("marks only the exact root as active for the overview", () => {
     const overview = PORTAL_NAV[0]!;
