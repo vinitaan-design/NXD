@@ -7,7 +7,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { FormMessage } from "@/components/form-message";
 import { useFormAction } from "@/components/use-form-action";
 
-export function SignupForm() {
+export function SignupForm({ defaultInstrument }: { defaultInstrument?: string }) {
   const { state, pending, formProps } = useFormAction(signUp);
   if (state.status === "success") {
     return <FormMessage state={state} />;
@@ -45,7 +45,7 @@ export function SignupForm() {
       <SelectField
         id="instrument"
         name="instrument"
-        defaultValue={values?.instrument}
+        defaultValue={values?.instrument ?? defaultInstrument}
         label="Instrument"
         options={SIGNUP_INSTRUMENTS}
         placeholder="Choose an instrument"

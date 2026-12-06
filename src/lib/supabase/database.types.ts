@@ -2155,6 +2155,19 @@ export type Database = {
           tier: string
         }[]
       }
+      submit_enquiry: {
+        Args: {
+          p_age_band?: string
+          p_email?: string
+          p_instrument?: string
+          p_kind: string
+          p_message?: string
+          p_name: string
+          p_phone: string
+          p_preferred_time?: string
+        }
+        Returns: string
+      }
     }
     Enums: {
       attendance_status:

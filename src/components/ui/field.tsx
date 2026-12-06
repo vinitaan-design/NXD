@@ -65,3 +65,13 @@ export function SelectField({ id, label, hint, error, options, placeholder, ...s
     </FieldShell>
   );
 }
+
+type TextAreaFieldProps = { id: string; label: string; hint?: string; error?: string } & Omit<ComponentProps<"textarea">, "id">;
+
+export function TextAreaField({ id, label, hint, error, ...textarea }: TextAreaFieldProps) {
+  return (
+    <FieldShell id={id} label={label} hint={hint} error={error}>
+      {(describedBy, invalid) => <textarea id={id} aria-describedby={describedBy} aria-invalid={invalid || undefined} {...textarea} />}
+    </FieldShell>
+  );
+}
