@@ -1932,6 +1932,129 @@ export type Database = {
           },
         ]
       }
+      sheet_music: {
+        Row: {
+          archived_at: string | null
+          backing_audio_path: string | null
+          backing_video_url: string | null
+          code: string
+          composer: string | null
+          created_at: string
+          created_by: string | null
+          demo_video_url: string | null
+          description: string
+          difficulty: string
+          duplicated_from: string | null
+          id: string
+          instrument: string
+          pdf_path: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          backing_audio_path?: string | null
+          backing_video_url?: string | null
+          code?: string
+          composer?: string | null
+          created_at?: string
+          created_by?: string | null
+          demo_video_url?: string | null
+          description?: string
+          difficulty: string
+          duplicated_from?: string | null
+          id?: string
+          instrument: string
+          pdf_path: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          archived_at?: string | null
+          backing_audio_path?: string | null
+          backing_video_url?: string | null
+          code?: string
+          composer?: string | null
+          created_at?: string
+          created_by?: string | null
+          demo_video_url?: string | null
+          description?: string
+          difficulty?: string
+          duplicated_from?: string | null
+          id?: string
+          instrument?: string
+          pdf_path?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sheet_music_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sheet_music_duplicated_from_fkey"
+            columns: ["duplicated_from"]
+            isOneToOne: false
+            referencedRelation: "sheet_music"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sheet_music_assignments: {
+        Row: {
+          assigned_at: string
+          assigned_by: string | null
+          id: string
+          note: string | null
+          sheet_music_id: string
+          student_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_at?: string
+          assigned_by?: string | null
+          id?: string
+          note?: string | null
+          sheet_music_id: string
+          student_id: string
+        }
+        Update: {
+          assigned_at?: string
+          assigned_by?: string | null
+          id?: string
+          note?: string | null
+          sheet_music_id?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sheet_music_assignments_assigned_by_fkey"
+            columns: ["assigned_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sheet_music_assignments_sheet_music_id_fkey"
+            columns: ["sheet_music_id"]
+            isOneToOne: false
+            referencedRelation: "sheet_music"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sheet_music_assignments_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       site_content: {
         Row: {
           key: string
@@ -2542,6 +2665,12 @@ export type Database = {
           p_starts_at: string
           p_student_id: string
           p_teacher_id?: string
+        }
+        Returns: string
+      }
+      admin_duplicate_sheet_music: {
+        Args: {
+          p_id: string
         }
         Returns: string
       }
