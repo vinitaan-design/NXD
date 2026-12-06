@@ -226,17 +226,122 @@ export type Database = {
           },
         ]
       }
+      calendar_connection: {
+        Row: {
+          calendar_id: string
+          connected_at: string
+          connected_by: string | null
+          google_email: string
+          id: number
+          last_synced_at: string | null
+          refresh_token_enc: string
+          teacher_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          calendar_id?: string
+          connected_at?: string
+          connected_by?: string | null
+          google_email: string
+          id?: number
+          last_synced_at?: string | null
+          refresh_token_enc: string
+          teacher_id?: string | null
+        }
+        Update: {
+          calendar_id?: string
+          connected_at?: string
+          connected_by?: string | null
+          google_email?: string
+          id?: number
+          last_synced_at?: string | null
+          refresh_token_enc?: string
+          teacher_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_connection_connected_by_fkey"
+            columns: ["connected_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calendar_connection_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "teachers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      class_reminders: {
+        Row: {
+          channel: Database["public"]["Enums"]["reminder_channel"]
+          class_id: string
+          id: string
+          sent_at: string
+          sent_by: string | null
+          student_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          channel: Database["public"]["Enums"]["reminder_channel"]
+          class_id: string
+          id?: string
+          sent_at?: string
+          sent_by?: string | null
+          student_id: string
+        }
+        Update: {
+          channel?: Database["public"]["Enums"]["reminder_channel"]
+          class_id?: string
+          id?: string
+          sent_at?: string
+          sent_by?: string | null
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "class_reminders_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "class_reminders_sent_by_fkey"
+            columns: ["sent_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "class_reminders_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       classes: {
         Row: {
           batch_id: string | null
+          cancel_reason: string | null
           capacity: number | null
           created_at: string
           duration_min: number
           gcal_event_id: string | null
+          gcal_synced_duration: number | null
+          gcal_synced_starts_at: string | null
           id: string
           kind: Database["public"]["Enums"]["class_kind"]
           meet_url: string | null
           program_id: number | null
+          rescheduled_from: string | null
+          slot_id: string | null
+          slot_occurrence: string | null
           starts_at: string
           status: Database["public"]["Enums"]["class_status"]
           teacher_id: string | null
@@ -245,14 +350,20 @@ export type Database = {
         ComputedFields: never
         Insert: {
           batch_id?: string | null
+          cancel_reason?: string | null
           capacity?: number | null
           created_at?: string
           duration_min?: number
           gcal_event_id?: string | null
+          gcal_synced_duration?: number | null
+          gcal_synced_starts_at?: string | null
           id?: string
           kind: Database["public"]["Enums"]["class_kind"]
           meet_url?: string | null
           program_id?: number | null
+          rescheduled_from?: string | null
+          slot_id?: string | null
+          slot_occurrence?: string | null
           starts_at: string
           status?: Database["public"]["Enums"]["class_status"]
           teacher_id?: string | null
@@ -260,14 +371,20 @@ export type Database = {
         }
         Update: {
           batch_id?: string | null
+          cancel_reason?: string | null
           capacity?: number | null
           created_at?: string
           duration_min?: number
           gcal_event_id?: string | null
+          gcal_synced_duration?: number | null
+          gcal_synced_starts_at?: string | null
           id?: string
           kind?: Database["public"]["Enums"]["class_kind"]
           meet_url?: string | null
           program_id?: number | null
+          rescheduled_from?: string | null
+          slot_id?: string | null
+          slot_occurrence?: string | null
           starts_at?: string
           status?: Database["public"]["Enums"]["class_status"]
           teacher_id?: string | null
@@ -286,6 +403,13 @@ export type Database = {
             columns: ["program_id"]
             isOneToOne: false
             referencedRelation: "programs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "classes_slot_id_fkey"
+            columns: ["slot_id"]
+            isOneToOne: false
+            referencedRelation: "student_slots"
             referencedColumns: ["id"]
           },
           {
@@ -438,21 +562,27 @@ export type Database = {
       }
       enrollments: {
         Row: {
+          cancelled_at: string | null
           class_id: string
           created_at: string
+          late_cancel: boolean
           status: Database["public"]["Enums"]["attendance_status"]
           student_id: string
         }
         ComputedFields: never
         Insert: {
+          cancelled_at?: string | null
           class_id: string
           created_at?: string
+          late_cancel?: boolean
           status?: Database["public"]["Enums"]["attendance_status"]
           student_id: string
         }
         Update: {
+          cancelled_at?: string | null
           class_id?: string
           created_at?: string
+          late_cancel?: boolean
           status?: Database["public"]["Enums"]["attendance_status"]
           student_id?: string
         }
@@ -658,11 +788,17 @@ export type Database = {
           amount_inr: number
           coupon_id: string | null
           created_at: string
+          currency: string
           discount_inr: number
           due_on: string | null
+          household_id: string | null
           id: string
           month: string | null
+          notes: string | null
           number: string | null
+          paid_at: string | null
+          program_id: number | null
+          sent_at: string | null
           status: Database["public"]["Enums"]["invoice_status"]
           student_id: string | null
           subscription_id: string | null
@@ -674,11 +810,17 @@ export type Database = {
           amount_inr: number
           coupon_id?: string | null
           created_at?: string
+          currency?: string
           discount_inr?: number
           due_on?: string | null
+          household_id?: string | null
           id?: string
           month?: string | null
+          notes?: string | null
           number?: string | null
+          paid_at?: string | null
+          program_id?: number | null
+          sent_at?: string | null
           status?: Database["public"]["Enums"]["invoice_status"]
           student_id?: string | null
           subscription_id?: string | null
@@ -689,11 +831,17 @@ export type Database = {
           amount_inr?: number
           coupon_id?: string | null
           created_at?: string
+          currency?: string
           discount_inr?: number
           due_on?: string | null
+          household_id?: string | null
           id?: string
           month?: string | null
+          notes?: string | null
           number?: string | null
+          paid_at?: string | null
+          program_id?: number | null
+          sent_at?: string | null
           status?: Database["public"]["Enums"]["invoice_status"]
           student_id?: string | null
           subscription_id?: string | null
@@ -715,6 +863,20 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "invoices_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoices_program_id_fkey"
+            columns: ["program_id"]
+            isOneToOne: false
+            referencedRelation: "programs"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "invoices_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
@@ -732,6 +894,7 @@ export type Database = {
       }
       leads: {
         Row: {
+          account_id: string | null
           age_band: string | null
           converted_at: string | null
           created_at: string
@@ -750,9 +913,13 @@ export type Database = {
           trial_attended_at: string | null
           trial_booked_at: string | null
           trial_class_id: string | null
+          utm_campaign: string | null
+          utm_medium: string | null
+          utm_source: string | null
         }
         ComputedFields: never
         Insert: {
+          account_id?: string | null
           age_band?: string | null
           converted_at?: string | null
           created_at?: string
@@ -771,8 +938,12 @@ export type Database = {
           trial_attended_at?: string | null
           trial_booked_at?: string | null
           trial_class_id?: string | null
+          utm_campaign?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
         }
         Update: {
+          account_id?: string | null
           age_band?: string | null
           converted_at?: string | null
           created_at?: string
@@ -791,8 +962,18 @@ export type Database = {
           trial_attended_at?: string | null
           trial_booked_at?: string | null
           trial_class_id?: string | null
+          utm_campaign?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "leads_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "leads_program_id_fkey"
             columns: ["program_id"]
@@ -1121,6 +1302,7 @@ export type Database = {
           amount_inr: number
           created_at: string
           id: string
+          invoice_id: string | null
           is_estimated: boolean
           payment_id: string
           program_id: number | null
@@ -1131,6 +1313,7 @@ export type Database = {
           amount_inr: number
           created_at?: string
           id?: string
+          invoice_id?: string | null
           is_estimated?: boolean
           payment_id: string
           program_id?: number | null
@@ -1140,12 +1323,20 @@ export type Database = {
           amount_inr?: number
           created_at?: string
           id?: string
+          invoice_id?: string | null
           is_estimated?: boolean
           payment_id?: string
           program_id?: number | null
           student_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "payment_allocations_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "payment_allocations_payment_id_fkey"
             columns: ["payment_id"]
@@ -1282,6 +1473,7 @@ export type Database = {
           beta_starts_at: string | null
           billing_period_months: number
           created_at: string
+          currency: string
           id: number
           is_active: boolean
           is_popular: boolean
@@ -1289,6 +1481,7 @@ export type Database = {
           name: string
           reschedule_notice_hours: number
           reschedules_per_month: number
+          session_duration_min: number
           sessions_per_month: number
           slug: string
           sort_order: number
@@ -1303,6 +1496,7 @@ export type Database = {
           beta_starts_at?: string | null
           billing_period_months?: number
           created_at?: string
+          currency?: string
           id?: never
           is_active?: boolean
           is_popular?: boolean
@@ -1310,6 +1504,7 @@ export type Database = {
           name: string
           reschedule_notice_hours?: number
           reschedules_per_month?: number
+          session_duration_min?: number
           sessions_per_month?: number
           slug: string
           sort_order?: number
@@ -1323,6 +1518,7 @@ export type Database = {
           beta_starts_at?: string | null
           billing_period_months?: number
           created_at?: string
+          currency?: string
           id?: never
           is_active?: boolean
           is_popular?: boolean
@@ -1330,6 +1526,7 @@ export type Database = {
           name?: string
           reschedule_notice_hours?: number
           reschedules_per_month?: number
+          session_duration_min?: number
           sessions_per_month?: number
           slug?: string
           sort_order?: number
@@ -1338,6 +1535,71 @@ export type Database = {
           was_price_inr?: number | null
         }
         Relationships: []
+      }
+      portal_invites: {
+        Row: {
+          channel: Database["public"]["Enums"]["invite_channel"]
+          claimed_at: string | null
+          claimed_by: string | null
+          created_at: string
+          created_by: string | null
+          expires_at: string
+          household_id: string
+          id: string
+          revoked_at: string | null
+          sent_to: string
+          token_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          channel: Database["public"]["Enums"]["invite_channel"]
+          claimed_at?: string | null
+          claimed_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string
+          household_id: string
+          id?: string
+          revoked_at?: string | null
+          sent_to: string
+          token_hash: string
+        }
+        Update: {
+          channel?: Database["public"]["Enums"]["invite_channel"]
+          claimed_at?: string | null
+          claimed_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string
+          household_id?: string
+          id?: string
+          revoked_at?: string | null
+          sent_to?: string
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_invites_claimed_by_fkey"
+            columns: ["claimed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_invites_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_invites_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       posts: {
         Row: {
@@ -1494,31 +1756,37 @@ export type Database = {
       programs: {
         Row: {
           category: Database["public"]["Enums"]["program_category"]
+          has_getting_started: boolean
           id: number
           instrument: string | null
           is_active: boolean
           name: string
           slug: string
           sort_order: number
+          trial_only: boolean
         }
         ComputedFields: never
         Insert: {
           category?: Database["public"]["Enums"]["program_category"]
+          has_getting_started?: boolean
           id?: never
           instrument?: string | null
           is_active?: boolean
           name: string
           slug: string
           sort_order?: number
+          trial_only?: boolean
         }
         Update: {
           category?: Database["public"]["Enums"]["program_category"]
+          has_getting_started?: boolean
           id?: never
           instrument?: string | null
           is_active?: boolean
           name?: string
           slug?: string
           sort_order?: number
+          trial_only?: boolean
         }
         Relationships: []
       }
@@ -1773,13 +2041,84 @@ export type Database = {
           },
         ]
       }
+      student_slots: {
+        Row: {
+          created_at: string
+          duration_min: number
+          id: string
+          meet_url: string | null
+          program_id: number | null
+          start_time: string
+          student_id: string
+          teacher_id: string | null
+          timezone: string
+          valid_from: string
+          valid_to: string | null
+          weekday: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          duration_min?: number
+          id?: string
+          meet_url?: string | null
+          program_id?: number | null
+          start_time: string
+          student_id: string
+          teacher_id?: string | null
+          timezone?: string
+          valid_from?: string
+          valid_to?: string | null
+          weekday: number
+        }
+        Update: {
+          created_at?: string
+          duration_min?: number
+          id?: string
+          meet_url?: string | null
+          program_id?: number | null
+          start_time?: string
+          student_id?: string
+          teacher_id?: string | null
+          timezone?: string
+          valid_from?: string
+          valid_to?: string | null
+          weekday?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_slots_program_id_fkey"
+            columns: ["program_id"]
+            isOneToOne: false
+            referencedRelation: "programs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_slots_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_slots_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "teachers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       students: {
         Row: {
           account_id: string | null
           age_band: string | null
           classes_per_month: number | null
+          consent_given_by: string | null
           consent_recording: boolean
+          consent_recording_at: string | null
           consent_showcase: boolean
+          consent_showcase_at: string | null
           contact_email: string | null
           contact_phone: string | null
           created_at: string
@@ -1798,6 +2137,7 @@ export type Database = {
           needs_review: boolean
           program_id: number | null
           recheck_on: string | null
+          session_duration_min: number | null
           source: string
           status: Database["public"]["Enums"]["student_status"]
           timezone: string
@@ -1808,8 +2148,11 @@ export type Database = {
           account_id?: string | null
           age_band?: string | null
           classes_per_month?: number | null
+          consent_given_by?: string | null
           consent_recording?: boolean
+          consent_recording_at?: string | null
           consent_showcase?: boolean
+          consent_showcase_at?: string | null
           contact_email?: string | null
           contact_phone?: string | null
           created_at?: string
@@ -1828,6 +2171,7 @@ export type Database = {
           needs_review?: boolean
           program_id?: number | null
           recheck_on?: string | null
+          session_duration_min?: number | null
           source?: string
           status?: Database["public"]["Enums"]["student_status"]
           timezone?: string
@@ -1837,8 +2181,11 @@ export type Database = {
           account_id?: string | null
           age_band?: string | null
           classes_per_month?: number | null
+          consent_given_by?: string | null
           consent_recording?: boolean
+          consent_recording_at?: string | null
           consent_showcase?: boolean
+          consent_showcase_at?: string | null
           contact_email?: string | null
           contact_phone?: string | null
           created_at?: string
@@ -1857,6 +2204,7 @@ export type Database = {
           needs_review?: boolean
           program_id?: number | null
           recheck_on?: string | null
+          session_duration_min?: number | null
           source?: string
           status?: Database["public"]["Enums"]["student_status"]
           timezone?: string
@@ -1866,6 +2214,13 @@ export type Database = {
           {
             foreignKeyName: "students_account_id_fkey"
             columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "students_consent_given_by_fkey"
+            columns: ["consent_given_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -1888,15 +2243,23 @@ export type Database = {
       }
       subscriptions: {
         Row: {
-          account_id: string
+          account_id: string | null
+          billing_mode: Database["public"]["Enums"]["billing_mode"]
           cancel_at_period_end: boolean
+          cancel_reason: string | null
+          cancelled_at: string | null
           coupon_id: string | null
           created_at: string
           current_period_end: string | null
           current_period_start: string | null
+          custom_price_inr: number | null
+          household_id: string | null
           id: string
           locked_price_inr: number | null
+          paused_until: string | null
           plan_id: number
+          preferred_times: string[]
+          price_locked_until: string | null
           razorpay_subscription_id: string | null
           status: Database["public"]["Enums"]["subscription_status"]
           student_id: string | null
@@ -1904,30 +2267,46 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          account_id: string
+          account_id?: string | null
+          billing_mode?: Database["public"]["Enums"]["billing_mode"]
           cancel_at_period_end?: boolean
+          cancel_reason?: string | null
+          cancelled_at?: string | null
           coupon_id?: string | null
           created_at?: string
           current_period_end?: string | null
           current_period_start?: string | null
+          custom_price_inr?: number | null
+          household_id?: string | null
           id?: string
           locked_price_inr?: number | null
+          paused_until?: string | null
           plan_id: number
+          preferred_times?: string[]
+          price_locked_until?: string | null
           razorpay_subscription_id?: string | null
           status?: Database["public"]["Enums"]["subscription_status"]
           student_id?: string | null
           updated_at?: string
         }
         Update: {
-          account_id?: string
+          account_id?: string | null
+          billing_mode?: Database["public"]["Enums"]["billing_mode"]
           cancel_at_period_end?: boolean
+          cancel_reason?: string | null
+          cancelled_at?: string | null
           coupon_id?: string | null
           created_at?: string
           current_period_end?: string | null
           current_period_start?: string | null
+          custom_price_inr?: number | null
+          household_id?: string | null
           id?: string
           locked_price_inr?: number | null
+          paused_until?: string | null
           plan_id?: number
+          preferred_times?: string[]
+          price_locked_until?: string | null
           razorpay_subscription_id?: string | null
           status?: Database["public"]["Enums"]["subscription_status"]
           student_id?: string | null
@@ -1946,6 +2325,13 @@ export type Database = {
             columns: ["coupon_id"]
             isOneToOne: false
             referencedRelation: "coupons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscriptions_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
             referencedColumns: ["id"]
           },
           {
@@ -2147,6 +2533,69 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_create_class: {
+        Args: {
+          p_duration_min: number
+          p_kind: Database["public"]["Enums"]["class_kind"]
+          p_meet_url?: string
+          p_program_id?: number
+          p_starts_at: string
+          p_student_id: string
+          p_teacher_id?: string
+        }
+        Returns: string
+      }
+      admin_generate_classes: {
+        Args: {
+          p_from: string
+          p_to: string
+        }
+        Returns: {
+          created: number
+          skipped: number
+        }[]
+      }
+      admin_month_summary: {
+        Args: {
+          p_month: string
+        }
+        Returns: {
+          attended: number
+          credited: number
+          included: number
+          invoiced_inr: number
+          late_cancelled: number
+          missed: number
+          open_invoices: number
+          paid_inr: number
+          student_id: string
+          upcoming: number
+        }[]
+      }
+      admin_record_payment: {
+        Args: {
+          p: Json
+        }
+        Returns: string
+      }
+      admin_reschedule_class: {
+        Args: {
+          p_class_id: string
+          p_duration_min?: number
+          p_meet_url?: string
+          p_request_id?: string
+          p_starts_at: string
+        }
+        Returns: string
+      }
+      admin_set_class_outcome: {
+        Args: {
+          p_class_id: string
+          p_outcome: string
+          p_reason?: string
+        }
+        Returns: string
+      }
       my_access: {
         Args: never
         Returns: {
@@ -2154,6 +2603,14 @@ export type Database = {
           student_count: number
           tier: string
         }[]
+      }
+      sessions_used: {
+        Args: {
+          p_from: string
+          p_student_id: string
+          p_to: string
+        }
+        Returns: number
       }
       submit_enquiry: {
         Args: {
@@ -2177,6 +2634,7 @@ export type Database = {
         | "cancelled_by_nxd"
         | "cancelled_by_student"
       batch_member_status: "active" | "waitlisted" | "left"
+      billing_mode: "manual" | "razorpay"
       class_kind: "batch" | "one_on_one" | "trial"
       class_status:
         | "scheduled"
@@ -2184,6 +2642,7 @@ export type Database = {
         | "cancelled_by_nxd"
         | "cancelled_by_student"
       discount_kind: "percent" | "flat"
+      invite_channel: "email" | "whatsapp"
       invoice_status:
         | "draft"
         | "open"
@@ -2206,6 +2665,7 @@ export type Database = {
       post_status: "draft" | "scheduled" | "published" | "archived"
       product_kind: "digital" | "physical"
       program_category: "music" | "fitness" | "other"
+      reminder_channel: "whatsapp_manual" | "whatsapp_api" | "email"
       request_status: "pending" | "approved" | "denied" | "withdrawn"
       student_status:
         | "lead"
@@ -2358,6 +2818,7 @@ export const Constants = {
         "cancelled_by_student",
       ],
       batch_member_status: ["active", "waitlisted", "left"],
+      billing_mode: ["manual", "razorpay"],
       class_kind: ["batch", "one_on_one", "trial"],
       class_status: [
         "scheduled",
@@ -2366,6 +2827,7 @@ export const Constants = {
         "cancelled_by_student",
       ],
       discount_kind: ["percent", "flat"],
+      invite_channel: ["email", "whatsapp"],
       invoice_status: [
         "draft",
         "open",
@@ -2390,6 +2852,7 @@ export const Constants = {
       post_status: ["draft", "scheduled", "published", "archived"],
       product_kind: ["digital", "physical"],
       program_category: ["music", "fitness", "other"],
+      reminder_channel: ["whatsapp_manual", "whatsapp_api", "email"],
       request_status: ["pending", "approved", "denied", "withdrawn"],
       student_status: [
         "lead",

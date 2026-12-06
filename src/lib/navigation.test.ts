@@ -11,6 +11,8 @@ describe("navigation", () => {
   it("routes every unbuilt section through the placeholder page", () => {
     expect(placeholderSections(ADMIN_NAV)).not.toContain("access");
     expect(placeholderSections(ADMIN_NAV)).not.toContain("feedback");
+    for (const key of ["students", "schedule", "payments", "pricing"]) expect(placeholderSections(ADMIN_NAV)).not.toContain(key);
+    expect(placeholderSections(ADMIN_NAV)).toContain("curriculum");
     expect(placeholderSections(PORTAL_NAV)).toContain("assignments");
   });
   it("marks only the exact root as active for the overview", () => {

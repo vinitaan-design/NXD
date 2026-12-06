@@ -38,14 +38,4 @@ export const publishSchema = z.object({
   publish: z.enum(["true", "false"]),
 });
 
-/**
- * A wa.me link for an Indian or international number typed by a visitor.
- * Ten-digit numbers are treated as Indian (+91). Returns null when the number can't be used.
- */
-export function whatsappLink(phone: string | null): string | null {
-  if (!phone) return null;
-  const digits = phone.replace(/\D/g, "");
-  if (digits.length === 10) return `https://wa.me/91${digits}`;
-  if (digits.length >= 11 && digits.length <= 15) return `https://wa.me/${digits}`;
-  return null;
-}
+export { whatsappLink } from "@/lib/whatsapp";
