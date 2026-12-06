@@ -41,19 +41,25 @@ The Vercel project imports this repo at the root with the Next.js preset. Every 
 ```
 src/
   app/
-    (site)/        public pages: home, blog, store, log in, sign up, password reset
+    (site)/        public pages: home, pricing, team, showcase, book a trial, contact,
+                   policies, blog and store placeholders, log in, sign up, password reset
     portal/        student portal (free and paid students)
     admin/         admin area (approved admins only)
     auth/          email-link and Google sign-in callbacks
-  components/      ui/ (design system), layout/, auth/, admin/
+  components/      ui/ (design system), layout/, site/ (public sections), auth/, admin/
   lib/
     auth/          access rules, server-only data access layer, server actions
+    public/        cached readers for website content, pricing rules, trial/contact forms
     supabase/      browser, server and proxy clients, generated database types
   proxy.ts         refreshes the session and keeps signed-out visitors out of /portal and /admin
 supabase/
   migrations/      schema, applied in filename order
   tests/           SQL tests for row level security and account linking
 ```
+
+## Public website content
+
+Plans, prices, teachers, reviews, showcase videos and contact settings come from the database, so admins change them without a deploy. Pages are cached and refresh within minutes; admin actions refresh the affected section immediately (`revalidateTag`). A section with no data yet shows a friendly empty state, and a failed read shows a fallback instead of breaking the page.
 
 ## Roles and access
 

@@ -1,7 +1,17 @@
+import { Suspense } from "react";
 import { LinkButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Chip } from "@/components/ui/chip";
-import { SITE } from "@/lib/site";
+import { Section } from "@/components/site/section";
+import { PlanGrid } from "@/components/site/plan-grid";
+import { TeamGrid } from "@/components/site/team-grid";
+import { ClientVideos, TestimonialGrid } from "@/components/site/testimonials";
+import { ShowcaseGrid, YouTubeChannel } from "@/components/site/showcase-grid";
+import { InstagramCard, WhatsAppGroupCard } from "@/components/site/community";
+import { SectionSkeleton } from "@/components/site/section-skeleton";
+import { SchoolJsonLd } from "@/components/site/json-ld";
+import { INSTRUMENTS } from "@/lib/public/copy";
+import { getHomeCopy, getPublicSettings } from "@/lib/public/content";
+import { siteUrl } from "@/lib/public/site-url";
 
 const NOTES: readonly [number, number, boolean][] = [
   [60, 90, false], [110, 80, false], [160, 70, true], [210, 80, false], [270, 100, false],
@@ -24,41 +34,49 @@ function StaffArt() {
   );
 }
 
-const INSTRUMENTS = [
-  { key: "guitar", name: "Guitar", text: "Acoustic, electric and fingerstyle. Open chords in week one, barre chords by month three." },
-  { key: "piano", name: "Piano", text: "Classical and contemporary. Learn to read music while playing pieces you know." },
-  { key: "vocals", name: "Vocals", text: "Hindustani and Western. Breath support, pitch and confidence on the mic." },
+const STEPS = [
+  { title: "Book a free trial", text: "Tell us the instrument, the student's age and a good time. It takes a minute." },
+  { title: "Meet your teacher", text: "A live class on Google Meet. Your teacher checks your level and sets a first goal." },
+  { title: "Pick a plan", text: "Join a small batch or book 1-on-1 classes in a fixed weekly slot. Pay monthly." },
 ] as const;
 
-const SECTIONS = [
-  { id: "plans", title: "Plans and pricing", text: "Free, batch and 1-on-1 plans, with prices set by the school." },
-  { id: "team", title: "Meet the team", text: "The working musicians who teach at NXD." },
-  { id: "contact", title: "Contact and trial booking", text: "Book a free trial class or send us a message." },
-] as const;
-
-export default function HomePage() {
+export default async function HomePage() {
+  const [copy, settings] = await Promise.all([getHomeCopy(), getPublicSettings()]);
   return (
     <>
-      <section className="hero">
+      <SchoolJsonLd settings={settings} url={siteUrl().origin} />
+      {copy.announcement ? (
+        <div className="ann" role="note">
+          <div className="wrap">{copy.announcement}</div>
+        </div>
+      ) : null}
+
+      <section className="hero" aria-labelledby="hero-title">
         <div className="wrap hero-grid">
           <div>
-            <div className="eyebrow">Guitar · Piano · Vocals · Live online</div>
-            <h1 style={{ marginTop: 12 }}>Play the songs you love, starting in week one.</h1>
-            <p className="lead">
-              Live online guitar, piano and vocal lessons with working musicians. Learn one-on-one or in small batches, at
-              times that fit around school and work.
-            </p>
+            <div className="eyebrow">{copy.heroEyebrow}</div>
+            <h1 id="hero-title" style={{ marginTop: 12 }}>
+              {copy.heroTitle}
+            </h1>
+            <p className="lead">{copy.heroSubtitle}</p>
             <div className="row" style={{ marginTop: 26 }}>
-              <LinkButton href={SITE.whatsappUrl} external variant="primary" size="lg">
+              <LinkButton href="/book-trial" variant="primary" size="lg">
                 Book a free trial class
               </LinkButton>
-              <LinkButton href="/signup" size="lg">
-                Create a free account
+              <LinkButton href={settings.whatsappUrl} external size="lg">
+                Chat on WhatsApp
               </LinkButton>
             </div>
             <p className="small muted" style={{ marginTop: 12 }}>
-              Trial classes are booked on WhatsApp for now.
+              Free, no payment needed. We confirm your slot on WhatsApp.
             </p>
+            <ul className="proof" aria-label="Why families choose NXD">
+              {copy.proof.map((p) => (
+                <li key={p.label}>
+                  <b>{p.value}</b> <span>{p.label}</span>
+                </li>
+              ))}
+            </ul>
           </div>
           <div className="staff">
             <StaffArt />
@@ -66,51 +84,87 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="sec" id="lessons">
-        <div className="wrap">
-          <div className="sec-hd">
-            <div className="eyebrow">Lessons</div>
-            <h2 style={{ marginTop: 6 }}>Pick an instrument. Start free.</h2>
-            <p>Every plan opens with getting-started lessons, so you can try the method before booking live classes.</p>
-          </div>
-          <div className="grid g3">
-            {INSTRUMENTS.map((inst) => (
-              <Card key={inst.key} className="stack">
-                <h3>{inst.name}</h3>
-                <p className="muted">{inst.text}</p>
-                <div>
-                  <LinkButton href="/signup">Start {inst.name.toLowerCase()} free</LinkButton>
-                </div>
-              </Card>
-            ))}
-          </div>
+      <Section id="lessons" eyebrow="Lessons" title="Pick an instrument. Start with a free class.">
+        <div className="grid g4">
+          {INSTRUMENTS.map((inst) => (
+            <Card key={inst.key} className="stack inst">
+              <h3>{inst.name}</h3>
+              <p className="muted">{inst.text}</p>
+              <div className="inst-cta">
+                <LinkButton href={inst.key === "more" ? "/book-trial" : `/book-trial?instrument=${inst.key}`} size="sm">
+                  Try {inst.key === "more" ? "a class" : inst.name.toLowerCase().split(" ")[0]} free
+                </LinkButton>
+              </div>
+            </Card>
+          ))}
         </div>
-      </section>
+      </Section>
 
-      <section className="sec">
-        <div className="wrap">
-          <div className="sec-hd">
-            <div className="eyebrow">On the way</div>
-            <h2 style={{ marginTop: 6 }}>The full site is being built</h2>
-            <p>These sections arrive with the public website. Until then, WhatsApp is the fastest way to reach us.</p>
+      <Section id="how" eyebrow="How it works" title="From first message to first song">
+        <ol className="steps">
+          {STEPS.map((s, i) => (
+            <li key={s.title} className="card stack">
+              <span className="step-n" aria-hidden="true">
+                {i + 1}
+              </span>
+              <h3>{s.title}</h3>
+              <p className="muted">{s.text}</p>
+            </li>
+          ))}
+        </ol>
+      </Section>
+
+      <Section id="plans" eyebrow="Plans" title="Simple monthly plans" action={<LinkButton href="/pricing" variant="ghost">Compare plans</LinkButton>}>
+        <Suspense fallback={<SectionSkeleton cards={4} />}>
+          <PlanGrid />
+        </Suspense>
+      </Section>
+
+      <Section id="reviews" eyebrow="Client feedback" title="What students and parents say">
+        <Suspense fallback={<SectionSkeleton cards={3} />}>
+          <div className="stack" style={{ gap: 24 }}>
+            <TestimonialGrid limit={6} />
+            <ClientVideos limit={3} />
           </div>
-          <div className="grid g3">
-            {SECTIONS.map((section) => (
-              <Card key={section.id} id={section.id} className="stack">
-                <div className="row between">
-                  <h3>{section.title}</h3>
-                  <Chip>Coming soon</Chip>
-                </div>
-                <p className="muted small">{section.text}</p>
-              </Card>
-            ))}
+        </Suspense>
+      </Section>
+
+      <Section id="team" eyebrow="Meet the team" title="Certified teachers who still perform" action={<LinkButton href="/team" variant="ghost">All teachers</LinkButton>}>
+        <Suspense fallback={<SectionSkeleton cards={4} />}>
+          <TeamGrid limit={4} />
+        </Suspense>
+      </Section>
+
+      <Section id="showcase" eyebrow="Student showcase" title="Hear our students play" action={<LinkButton href="/showcase" variant="ghost">See the showcase</LinkButton>}>
+        <div className="stack" style={{ gap: 24 }}>
+          <Suspense fallback={<SectionSkeleton cards={3} />}>
+            <ShowcaseGrid limit={3} />
+          </Suspense>
+          <YouTubeChannel channelId={settings.youtubeChannelId} />
+        </div>
+      </Section>
+
+      <Section id="community" eyebrow="Community" title="Learn with others between classes">
+        <div className="grid g2">
+          <WhatsAppGroupCard settings={settings} />
+          <InstagramCard url={settings.instagramUrl} />
+        </div>
+      </Section>
+
+      <section className="sec cta-band" aria-labelledby="cta-title">
+        <div className="wrap row between">
+          <div>
+            <h2 id="cta-title">Ready to play?</h2>
+            <p className="muted" style={{ marginTop: 6 }}>
+              Your first class is free. Questions first? We reply within one working day.
+            </p>
           </div>
-          <div className="row" style={{ marginTop: 24 }}>
-            <LinkButton href={SITE.whatsappUrl} external variant="brand">
-              Chat on WhatsApp
+          <div className="row">
+            <LinkButton href="/book-trial" variant="primary" size="lg">
+              Book a free trial class
             </LinkButton>
-            <LinkButton href={SITE.youtubeUrl} external variant="ghost">
-              Watch us on YouTube
+            <LinkButton href="/contact" size="lg">
+              Contact us
             </LinkButton>
           </div>
         </div>

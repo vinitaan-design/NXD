@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { isActive, type NavItem } from "@/lib/navigation";
+import { isActive, isBuilt, type NavItem } from "@/lib/navigation";
 
 interface AppRailProps {
   label: string;
@@ -31,7 +31,7 @@ export function AppRail({ label, title, subtitle, items, lockedKeys = [] }: AppR
               <span className="chip" aria-label="Paid plans only">
                 <span aria-hidden="true">🔒</span>
               </span>
-            ) : item.phase > 1 ? (
+            ) : !isBuilt(item) ? (
               <span className="chip" title={`Arrives in phase ${item.phase}`}>
                 Soon
               </span>

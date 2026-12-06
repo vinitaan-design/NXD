@@ -5,7 +5,7 @@ import { ComingSoon } from "@/components/coming-soon";
 import { LockedFeature } from "@/components/locked-feature";
 import { PaneSkeleton } from "@/components/ui/states";
 import { requireStudent } from "@/lib/auth/dal";
-import { findNavItem, placeholderSections, PORTAL_NAV, type NavItem } from "@/lib/navigation";
+import { findNavItem, isBuilt, placeholderSections, PORTAL_NAV, type NavItem } from "@/lib/navigation";
 
 type Params = Promise<{ section: string }>;
 
@@ -27,7 +27,7 @@ async function Section({ item }: { item: NavItem }) {
 export default async function PortalSection({ params }: { params: Params }) {
   const { section } = await params;
   const item = findNavItem(PORTAL_NAV, section);
-  if (!item || item.phase === 1) notFound();
+  if (!item || isBuilt(item)) notFound();
   return (
     <Suspense fallback={<PaneSkeleton />}>
       <Section item={item} />

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ComingSoon } from "@/components/coming-soon";
-import { ADMIN_NAV, findNavItem, placeholderSections } from "@/lib/navigation";
+import { ADMIN_NAV, findNavItem, isBuilt, placeholderSections } from "@/lib/navigation";
 
 type Params = Promise<{ section: string }>;
 
@@ -17,6 +17,6 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function AdminSection({ params }: { params: Params }) {
   const { section } = await params;
   const item = findNavItem(ADMIN_NAV, section);
-  if (!item || item.phase === 1) notFound();
+  if (!item || isBuilt(item)) notFound();
   return <ComingSoon item={item} />;
 }

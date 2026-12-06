@@ -11,8 +11,9 @@ export async function HeaderAuth() {
         <LinkButton href="/login" variant="ghost" size="sm" className="hide-sm">
           Log in
         </LinkButton>
-        <LinkButton href="/signup" variant="primary" size="sm">
-          Start free
+        <LinkButton href="/book-trial" variant="primary" size="sm">
+          <span className="hide-xs">Book a free trial</span>
+          <span className="show-xs">Free trial</span>
         </LinkButton>
       </>
     );

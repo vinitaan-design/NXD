@@ -44,9 +44,16 @@ export function findNavItem(items: readonly NavItem[], key: string): NavItem | u
   return items.find((item) => item.key === key);
 }
 
-/** Section keys that use the generic [section] route (not built in Phase 1). */
+/** Every phase up to and including this one has shipped its pages. */
+export const BUILT_THROUGH_PHASE: Phase = 2;
+
+export function isBuilt(item: NavItem): boolean {
+  return item.phase <= BUILT_THROUGH_PHASE;
+}
+
+/** Section keys that use the generic [section] route (not built yet). */
 export function placeholderSections(items: readonly NavItem[]): string[] {
-  return items.filter((item) => item.phase > 1).map((item) => item.key);
+  return items.filter((item) => !isBuilt(item)).map((item) => item.key);
 }
 
 export function isActive(item: NavItem, pathname: string): boolean {
