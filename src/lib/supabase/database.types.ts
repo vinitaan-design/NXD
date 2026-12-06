@@ -226,6 +226,55 @@ export type Database = {
           },
         ]
       }
+      calendar_connection: {
+        Row: {
+          calendar_id: string
+          connected_at: string
+          connected_by: string | null
+          google_email: string
+          id: number
+          last_synced_at: string | null
+          refresh_token_enc: string
+          teacher_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          calendar_id?: string
+          connected_at?: string
+          connected_by?: string | null
+          google_email: string
+          id?: number
+          last_synced_at?: string | null
+          refresh_token_enc: string
+          teacher_id?: string | null
+        }
+        Update: {
+          calendar_id?: string
+          connected_at?: string
+          connected_by?: string | null
+          google_email?: string
+          id?: number
+          last_synced_at?: string | null
+          refresh_token_enc?: string
+          teacher_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_connection_connected_by_fkey"
+            columns: ["connected_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calendar_connection_teacher_id_fkey"
+            columns: ["teacher_id"]
+            isOneToOne: false
+            referencedRelation: "teachers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       class_reminders: {
         Row: {
           channel: Database["public"]["Enums"]["reminder_channel"]
@@ -284,6 +333,8 @@ export type Database = {
           created_at: string
           duration_min: number
           gcal_event_id: string | null
+          gcal_synced_duration: number | null
+          gcal_synced_starts_at: string | null
           id: string
           kind: Database["public"]["Enums"]["class_kind"]
           meet_url: string | null
@@ -304,6 +355,8 @@ export type Database = {
           created_at?: string
           duration_min?: number
           gcal_event_id?: string | null
+          gcal_synced_duration?: number | null
+          gcal_synced_starts_at?: string | null
           id?: string
           kind: Database["public"]["Enums"]["class_kind"]
           meet_url?: string | null
@@ -323,6 +376,8 @@ export type Database = {
           created_at?: string
           duration_min?: number
           gcal_event_id?: string | null
+          gcal_synced_duration?: number | null
+          gcal_synced_starts_at?: string | null
           id?: string
           kind?: Database["public"]["Enums"]["class_kind"]
           meet_url?: string | null

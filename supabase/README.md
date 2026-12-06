@@ -12,6 +12,7 @@ Migrations live in `supabase/migrations` and are applied in filename order.
 | `20261206000001_auth_access.sql` | Admin allowlist, linking new logins to imported families, and `my_access()` for roles and free/paid tier |
 | `20261206000002_public_enquiries.sql` | `submit_enquiry()` for the website's trial and contact forms (validated and throttled) |
 | `20261206000003_admin_core.sql` | Admin core: subscriptions and invoices for families without a login, invoice numbers, payments that settle invoices, classes from weekly slots, and the atomic `admin_*` functions (record payment, make classes, move a class, mark attendance, month summary). Every admin write is audited by trigger |
+| `20261206000004_google_calendar.sql` | Google Calendar link: one admin-only `calendar_connection` row (account, calendar, teacher, refresh token encrypted by the app with `GOOGLE_TOKEN_KEY`), plus `classes.gcal_synced_*` snapshots so sync can tell whether NXD or Google Calendar changed a class |
 
 ## Tables at a glance
 
