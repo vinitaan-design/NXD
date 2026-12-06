@@ -43,6 +43,21 @@ Migrations live in `supabase/migrations` and are applied in filename order.
 
 `supabase/tests/run.sh` applies every migration (twice, to prove they are idempotent) to a scratch Postgres with stand-ins for Supabase's roles and `auth` schema, then runs `*_test.sql`. CI runs it on every pull request.
 
+## Sign-in and account linking
+
+- Admins: add an email to `admin_allowlist` (or use `/admin/access`). That account becomes an admin when it verifies its email; removing the email demotes it.
+- When a login's email is verified (Google sign-in is verified immediately), `private.link_account()` looks for imported students with the same contact email:
+  - one family matches and it has no login yet: the family is linked, and the parent sees its students and history;
+  - several families match: nothing is linked, the students get `needs_review`, and the audit log records it;
+  - the family already has a different login: nothing is linked, and the audit log records a conflict;
+  - no match: a new family is created with one `lead` student from the sign-up form.
+- Matching only ever uses the verified email. Name, phone and instrument from the sign-up form only fill in the new family's own records.
+- `public.my_access()` returns the caller's role, `free` / `paid` tier and number of students.
+
+## Tests
+
+`supabase/tests/run.sh` applies every migration (twice, to prove they are idempotent) to a scratch Postgres with stand-ins for Supabase's roles and `auth` schema, then runs `*_test.sql`. CI runs it on every pull request.
+
 ## Historical data
 
 `scripts/legacy_import/build_backfill.py` turns the "Finances NXD" Google Sheet (exported as .xlsx) into a re-runnable SQL backfill plus a review list. Its output contains real student data, so it is written outside the repo and must never be committed.
