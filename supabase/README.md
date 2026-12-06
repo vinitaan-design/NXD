@@ -25,6 +25,8 @@ Migrations live in `supabase/migrations` and are applied in filename order.
 - Visitors can read active programs, priced plans, public teachers, published posts, site content and public settings.
 - A signed-in client can read their own profile and only the students on their account, with those students' months, payments, invoices, classes, homework, recordings and exams.
 - Users can't change their own `role`; payments, invoices and subscriptions are written server-side only.
+- Visitors write trial requests and contact messages only through `public.submit_enquiry()` (validated, throttled to 3 per phone or email and 60 site-wide per 10 minutes). They can never read `leads`.
+- Public contact details and social links live in `school_settings` keys `contact` and `social`; the website shows fallbacks until an admin fills them in.
 
 ## Sign-in and account linking
 
