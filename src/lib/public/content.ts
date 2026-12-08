@@ -6,6 +6,7 @@ import { createPublicClient } from "@/lib/supabase/public";
 import { mergeHomeCopy, type HomeCopy } from "./copy";
 import type { PublicPlan } from "./pricing";
 import { youtubeVideoId } from "./youtube";
+import { autoExcerpt } from "./blog-format";
 import { instagramEmbedUrl, instagramPostUrl } from "@/lib/admin/website";
 import { DEFAULT_SETTINGS, parsePublicSettings, PUBLIC_SETTING_KEYS, type PublicSettings } from "./settings";
 
@@ -26,6 +27,7 @@ export const PUBLIC_TAGS = {
   settings: "public:settings",
   copy: "public:copy",
   instagram: "public:instagram",
+  blog: "public:blog",
 } as const;
 
 export type Loaded<T> = { ok: true; data: T } | { ok: false };
@@ -218,6 +220,91 @@ export async function getInstagramPosts(): Promise<Loaded<InstagramPost[]>> {
     if (parsed.success) posts.push({ id: row.id, url: instagramPostUrl(parsed.data.code), embedUrl: instagramEmbedUrl(parsed.data.code) });
   }
   return { ok: true, data: posts };
+}
+
+// ---------------------------------------------------------------------------
+// Blog. RLS shows visitors only published posts whose publish time has
+// passed; the short cache lets scheduled posts appear on their own.
+// ---------------------------------------------------------------------------
+export interface PostSummary {
+  slug: string;
+  title: string;
+  excerpt: string;
+  category: string | null;
+  publishedAt: string;
+  coverUrl: string | null;
+  coverAlt: string;
+}
+
+export interface Post extends PostSummary {
+  body: string;
+  seoTitle: string | null;
+  seoDescription: string | null;
+  updatedAt: string;
+}
+
+const POST_COLUMNS =
+  "slug, title, excerpt, body, category, publish_at, updated_at, seo_title, seo_description, cover:media!posts_cover_media_id_fkey(external_url, storage_path, alt_text)" as const;
+
+type PostRow = {
+  slug: string;
+  title: string;
+  excerpt: string | null;
+  body: string | null;
+  category: string | null;
+  publish_at: string | null;
+  updated_at: string;
+  seo_title: string | null;
+  seo_description: string | null;
+  cover: { external_url: string | null; storage_path: string | null; alt_text: string | null } | null;
+};
+
+function toPost(row: PostRow): Post {
+  const body = row.body ?? "";
+  return {
+    slug: row.slug,
+    title: row.title,
+    excerpt: row.excerpt ?? autoExcerpt(body),
+    category: row.category,
+    publishedAt: row.publish_at ?? row.updated_at,
+    coverUrl: mediaUrl(row.cover),
+    coverAlt: row.cover?.alt_text ?? "",
+    body,
+    seoTitle: row.seo_title,
+    seoDescription: row.seo_description,
+    updatedAt: row.updated_at,
+  };
+}
+
+export async function getPosts(limit = 50): Promise<Loaded<PostSummary[]>> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(PUBLIC_TAGS.blog);
+  const { data, error } = await createPublicClient()
+    .from("posts")
+    .select(POST_COLUMNS)
+    .eq("status", "published")
+    .order("publish_at", { ascending: false })
+    .limit(limit);
+  if (error) return fail("posts", error.message);
+  return {
+    ok: true,
+    data: data.map((row) => {
+      const p = toPost(row);
+      return { slug: p.slug, title: p.title, excerpt: p.excerpt, category: p.category, publishedAt: p.publishedAt, coverUrl: p.coverUrl, coverAlt: p.coverAlt };
+    }),
+  };
+}
+
+/** One published post, or null when there is none at this address (yet). */
+export async function getPost(slug: string): Promise<Loaded<Post | null>> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(PUBLIC_TAGS.blog);
+  if (!/^[a-z0-9-]{1,80}$/.test(slug)) return { ok: true, data: null };
+  const { data, error } = await createPublicClient().from("posts").select(POST_COLUMNS).eq("slug", slug).eq("status", "published").maybeSingle();
+  if (error) return fail("post", error.message);
+  return { ok: true, data: data ? toPost(data) : null };
 }
 
 // ---------------------------------------------------------------------------

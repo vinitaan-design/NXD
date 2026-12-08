@@ -301,6 +301,22 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .legal { max-width: 760px; padding-block: var(--space-10); display: flex; flex-direction: column; gap: var(--space-3); font-size: 1rem; line-height: 1.7; }
 .legal h2 { font-size: 1.3rem; margin-top: var(--space-4); }
 .legal ul { margin: 0; padding-left: 20px; }
+.post { max-width: 760px; padding-block: var(--space-10); display: flex; flex-direction: column; gap: var(--space-4); }
+.post-cover { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; background: var(--sunk); }
+.prose { display: flex; flex-direction: column; gap: var(--space-3); font-size: 1.05rem; line-height: 1.75; }
+.prose h2 { font-size: 1.4rem; margin-top: var(--space-4); }
+.prose h3 { font-size: 1.15rem; margin-top: var(--space-3); }
+.prose ul, .prose ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 4px; }
+.prose blockquote { margin: 0; padding: var(--space-2) var(--space-4); border-left: 4px solid var(--brand); background: var(--brand-soft); border-radius: 0 8px 8px 0; }
+.prose-video { margin-block: var(--space-2); }
+.post-card { display: flex; flex-direction: column; gap: var(--space-2); text-decoration: none; color: inherit; height: 100%; }
+.post-card img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; background: var(--sunk); }
+.post-card:hover h2, .post-card:focus-visible h2 { text-decoration: underline; }
+.post-meta { display: flex; flex-wrap: wrap; gap: var(--space-2); font-size: 0.85rem; color: var(--muted); }
+.editor-help { font-size: 0.85rem; background: var(--sunk); border-radius: 8px; padding: var(--space-3); }
+.publish-when { display: none; }
+form:has(.publish-choice input[value="schedule"]:checked) .publish-when { display: block; }
+.editor-help code { font-family: var(--mono, monospace); }
 .tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .tbl table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
 .tbl th, .tbl td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
