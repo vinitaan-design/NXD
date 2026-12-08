@@ -560,6 +560,59 @@ export type Database = {
           },
         ]
       }
+      curriculum_items: {
+        Row: {
+          added_at: string
+          added_by: string | null
+          grade: string | null
+          id: string
+          plan_id: number | null
+          position: number
+          sheet_music_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          added_at?: string
+          added_by?: string | null
+          grade?: string | null
+          id?: string
+          plan_id?: number | null
+          position: number
+          sheet_music_id: string
+        }
+        Update: {
+          added_at?: string
+          added_by?: string | null
+          grade?: string | null
+          id?: string
+          plan_id?: number | null
+          position?: number
+          sheet_music_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "curriculum_items_added_by_fkey"
+            columns: ["added_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "curriculum_items_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "curriculum_items_sheet_music_id_fkey"
+            columns: ["sheet_music_id"]
+            isOneToOne: false
+            referencedRelation: "sheet_music"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       enrollments: {
         Row: {
           cancelled_at: string | null
@@ -2833,6 +2886,13 @@ export type Database = {
         }
         Returns: string
       }
+      admin_curriculum_reach: {
+        Args: {
+          p_grade?: string
+          p_plan_id?: number
+        }
+        Returns: number
+      }
       admin_duplicate_sheet_music: {
         Args: {
           p_id: string
@@ -2890,6 +2950,14 @@ export type Database = {
         }
         Returns: string
       }
+      admin_set_curriculum: {
+        Args: {
+          p_grade?: string
+          p_lesson_ids: string[]
+          p_plan_id?: number
+        }
+        Returns: number
+      }
       admin_sheet_music_reach: {
         Args: {
           p_id: string
@@ -2906,6 +2974,15 @@ export type Database = {
           p_token: string
         }
         Returns: string
+      }
+      family_curriculum: {
+        Args: {
+          p_student_id: string
+        }
+        Returns: {
+          sheet_music_id: string
+          step: number
+        }[]
       }
       family_sheet_music: {
         Args: never

@@ -3,7 +3,7 @@ import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 
 /** How a student came to have a lesson. */
-export type LessonSource = "student" | "plan" | "all";
+export type LessonSource = "student" | "plan" | "all" | "curriculum";
 
 export interface LibraryLesson {
   id: string;
@@ -26,7 +26,7 @@ export interface LibraryLesson {
 }
 
 function asSource(v: string): LessonSource {
-  return v === "student" || v === "plan" ? v : "all";
+  return v === "student" || v === "plan" || v === "curriculum" ? v : "all";
 }
 
 /** Lessons first by order number (0 = unordered, last), then by title. */
@@ -83,3 +83,12 @@ export const getStudentLessons = cache(async (studentId: string): Promise<{ ok: 
   });
   return { ok: true, data: lessons.sort(compareLessons) };
 });
+
+/** The student's course: lesson ids in the order their teacher set (step 1 first). */
+export const getStudentCourse = cache(async (studentId: string): Promise<{ ok: true; data: string[] } | { ok: false }> => {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("family_curriculum", { p_student_id: studentId });
+  if (error) return { ok: false };
+  return { ok: true, data: [...data].sort((a, b) => a.step - b.step).map((r) => r.sheet_music_id) };
+});
+
