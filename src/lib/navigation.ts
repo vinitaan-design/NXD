@@ -22,6 +22,7 @@ export const PORTAL_NAV: readonly NavItem[] = [
   { key: "assignments", label: "Homework", href: "/portal/assignments", phase: 4, paidOnly: true, summary: "Practice work from your teacher, with feedback." },
   { key: "progress", label: "Progress", href: "/portal/progress", phase: 4, paidOnly: true, summary: "Classes attended, lessons completed and your teacher's notes." },
   { key: "videos", label: "Class videos", href: "/portal/videos", phase: 4, paidOnly: true, summary: "Recordings of your live classes." },
+  { key: "teaching", label: "Teaching", href: "/admin/teaching", phase: 5, summary: "Class notes and feedback, practice for next time, and practice to review." },
   { key: "payments", label: "Payments", href: "/portal/payments", phase: 4, summary: "Invoices, UPI payment details and receipts." },
   { key: "subscription", label: "Subscription", href: "/portal/subscription", phase: 4, summary: "Your plan, sessions left this month and how to change plans." },
   { key: "profile", label: "Profile", href: "/portal/profile", phase: 4, summary: "Student details, goals and contact info." },

@@ -10,6 +10,7 @@ import { ErrorState, PaneSkeleton } from "@/components/ui/states";
 import { AClashOverride, ActionForm, AInput, ASelect, ATextArea } from "@/components/admin/action-form";
 import { WaReminder } from "@/components/admin/wa-reminder";
 import { StudentSheetMusic } from "@/components/admin/sheet-music-cards";
+import { MonthReport } from "@/components/admin/month-report";
 import { requireAdmin } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { addStudentNote, endSubscription, saveSubscription, updateStudent } from "@/lib/admin/students-actions";
@@ -26,7 +27,7 @@ import {
 import { PRICE_SOURCE_LABEL, describeCoupon, invoiceBalance, monthlyPrice } from "@/lib/admin/billing";
 import { paymentInstructions, programOptions, teacherOptions } from "@/lib/admin/queries";
 import { ATTENDANCE_LABEL, classReminderText, inr, invoiceReminderText } from "@/lib/admin/schedule";
-import { WEEKDAYS, addDays, addMonths, fmtClock, fmtDate, fmtMonth, fmtShortDay, fmtTime, istDate, monthStart } from "@/lib/admin/time";
+import { WEEKDAYS, addDays, addMonths, fmtClock, fmtDate, fmtMonth, fmtShortDay, fmtTime, istDate, monthStart, parseMonthParam } from "@/lib/admin/time";
 import { formatInr } from "@/lib/public/pricing";
 import { whatsappLink } from "@/lib/whatsapp";
 import { INVOICE_STATUS_LABEL, INVOICE_STATUS_TONE } from "@/lib/admin/labels";
@@ -600,6 +601,18 @@ async function StudentDetail({ params }: { params: Params }) {
   );
 }
 
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+async function ReportSection({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
+  await requireAdmin();
+  const [{ id }, sp] = await Promise.all([params, searchParams]);
+  if (!z.uuid().safeParse(id).success) return null;
+  const thisMonth = monthStart(new Date());
+  const raw = Array.isArray(sp.report) ? sp.report[0] : sp.report;
+  const month = parseMonthParam(raw, thisMonth);
+  return <MonthReport studentId={id} month={month > thisMonth ? thisMonth : month} basePath={`/admin/students/${id}`} />;
+}
+
 async function SheetMusicSection({ params }: { params: Params }) {
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) return null;
@@ -611,11 +624,14 @@ function choiceOptions(choices: readonly string[], current: string | null) {
   return toOptions(current && !choices.includes(current) ? [...choices, current] : choices);
 }
 
-export default function StudentPage({ params }: { params: Params }) {
+export default function StudentPage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
   return (
     <>
       <Suspense fallback={<PaneSkeleton cards={2} />}>
         <StudentDetail params={params} />
+      </Suspense>
+      <Suspense fallback={<PaneSkeleton cards={1} />}>
+        <ReportSection params={params} searchParams={searchParams} />
       </Suspense>
       <Suspense fallback={<PaneSkeleton cards={1} />}>
         <SheetMusicSection params={params} />

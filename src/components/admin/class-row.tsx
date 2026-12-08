@@ -1,4 +1,5 @@
 import { Chip, type Tone } from "@/components/ui/chip";
+import { LinkButton } from "@/components/ui/button";
 import { AClashOverride, ActionForm, AInput, ASelect } from "./action-form";
 import { WaReminder } from "./wa-reminder";
 import { rescheduleClass, setClassOutcome } from "@/lib/admin/schedule-actions";
@@ -18,6 +19,7 @@ export interface ClassRowData {
   rescheduled_from: string | null;
   teachers: { name: string } | null;
   programs: { name: string } | null;
+  lesson_logs: { student_id: string }[];
   enrollments: {
     status: AttendanceStatus;
     late_cancel: boolean;
@@ -77,6 +79,12 @@ export function ClassRow({ c, showDate = false, now }: { c: ClassRowData; showDa
             {outcome === "scheduled" ? "Needs marking" : ATTENDANCE_LABEL[outcome]}
             {enrollment?.late_cancel ? " (late, uses a session)" : ""}
           </Chip>
+        ) : null}
+        {started && c.enrollments.some((e) => e.status === "attended") ? (
+          <LinkButton href={`/admin/teaching/${c.id}`} size="sm" variant={c.lesson_logs.length ? "ghost" : "default"}>
+            {c.lesson_logs.length ? "Edit notes" : "Write notes"}
+            <span className="sr-only"> for {classWho(c)}</span>
+          </LinkButton>
         ) : null}
         {scheduled && !started && student ? (
           <WaReminder
@@ -157,4 +165,4 @@ export function ClassRow({ c, showDate = false, now }: { c: ClassRowData; showDa
 }
 
 export const CLASS_ROW_SELECT =
-  "id, starts_at, duration_min, status, kind, meet_url, title, rescheduled_from, teachers(name), programs(name), enrollments(status, late_cancel, students(id, full_name, guardian_name, contact_phone))";
+  "id, starts_at, duration_min, status, kind, meet_url, title, rescheduled_from, teachers(name), programs(name), lesson_logs(student_id), enrollments(status, late_cancel, students(id, full_name, guardian_name, contact_phone))";
