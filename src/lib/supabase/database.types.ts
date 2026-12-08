@@ -2157,6 +2157,46 @@ export type Database = {
           },
         ]
       }
+      sheet_music_sources: {
+        Row: {
+          google_doc_id: string
+          last_imported_at: string | null
+          sheet_music_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          google_doc_id: string
+          last_imported_at?: string | null
+          sheet_music_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          google_doc_id?: string
+          last_imported_at?: string | null
+          sheet_music_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sheet_music_sources_sheet_music_id_fkey"
+            columns: ["sheet_music_id"]
+            isOneToOne: true
+            referencedRelation: "sheet_music"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sheet_music_sources_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       site_content: {
         Row: {
           key: string

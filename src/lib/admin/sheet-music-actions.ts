@@ -5,12 +5,16 @@ import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth/dal";
 import type { FormState } from "@/lib/auth/schemas";
 import { createClient } from "@/lib/supabase/server";
+import { DOC_FETCH_MESSAGE, fetchDocText, readDocsToken } from "@/lib/google/docs";
+import { docIdFromUrl } from "@/lib/google/docs-text";
 import { fail, ok, parseForm } from "./action-result";
 import {
   ALL_STUDENTS,
   assignGroupSchema,
   assignSchema,
   describePiece,
+  importDocSchema,
+  isWaitingForText,
   pieceIdSchema,
   pieceSchema,
   unassignGroupSchema,
@@ -175,4 +179,74 @@ export async function unassignGroup(_prev: FormState, formData: FormData): Promi
   revalidatePath(`${LIST}/${v.pieceId}`);
   revalidatePath(LIST);
   return ok("Removed. Students who only had it through this go without it now.");
+}
+
+const BODY_MAX = 20000;
+
+type ImportOutcome = { ok: true } | { ok: false; message: string };
+
+/** Copies one Doc's text into a lesson and remembers the Doc for next time. */
+async function importOne(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  token: string,
+  pieceId: string,
+  docId: string,
+  userId: string,
+): Promise<ImportOutcome> {
+  const doc = await fetchDocText(token, docId);
+  if (!doc.ok) return { ok: false, message: DOC_FETCH_MESSAGE[doc.reason] };
+  if (doc.text.length > BODY_MAX) return { ok: false, message: "That Doc is longer than 20,000 characters. Shorten it or add it as a PDF." };
+  const { data, error } = await supabase.from("sheet_music").update({ body: doc.text }).eq("id", pieceId).select("id");
+  if (error || !data.length) return { ok: false, message: "Couldn't save the text. Refresh and try again." };
+  const now = new Date().toISOString();
+  await supabase
+    .from("sheet_music_sources")
+    .upsert({ sheet_music_id: pieceId, google_doc_id: docId, last_imported_at: now, updated_by: userId, updated_at: now }, { onConflict: "sheet_music_id" });
+  return { ok: true };
+}
+
+/** Lesson page: copy the text of a pasted Google Doc link into this lesson (replaces its text). */
+export async function importLessonDoc(_prev: FormState, formData: FormData): Promise<FormState> {
+  const viewer = await requireAdmin();
+  const parsed = parseForm(importDocSchema, formData);
+  if (!parsed.ok) return parsed.state;
+  const docId = docIdFromUrl(parsed.data.docUrl);
+  const token = await readDocsToken();
+  if (!docId || !token) return fail(DOC_FETCH_MESSAGE.signin);
+  const supabase = await createClient();
+  const result = await importOne(supabase, token, parsed.data.pieceId, docId, viewer.userId);
+  if (!result.ok) return fail(result.message);
+  revalidatePath(LIST);
+  revalidatePath(`${LIST}/${parsed.data.pieceId}`);
+  return ok("Text copied from the Google Doc. Check the layout below.");
+}
+
+/** Library: fill every lesson that is still waiting for its text and has a linked Google Doc. */
+export async function importWaitingDocs(): Promise<FormState> {
+  const viewer = await requireAdmin();
+  const token = await readDocsToken();
+  if (!token) return fail(DOC_FETCH_MESSAGE.signin);
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("sheet_music_sources")
+    .select("sheet_music_id, google_doc_id, sheet_music(title, body)")
+    .limit(500);
+  if (error) return fail("Couldn't load the linked Docs. Try again.");
+  const waiting = data.filter((s) => s.sheet_music && isWaitingForText(s.sheet_music.body));
+  if (!waiting.length) return ok("Every linked lesson already has its text.");
+
+  const failed: string[] = [];
+  let done = 0;
+  const queue = [...waiting];
+  const worker = async () => {
+    for (let s = queue.shift(); s; s = queue.shift()) {
+      const result = await importOne(supabase, token, s.sheet_music_id, s.google_doc_id, viewer.userId);
+      if (result.ok) done++;
+      else failed.push(s.sheet_music?.title ?? "A lesson");
+    }
+  };
+  await Promise.all(Array.from({ length: 4 }, worker));
+  revalidatePath(LIST);
+  if (!failed.length) return ok(`Copied the text for ${done} lesson${done === 1 ? "" : "s"}.`);
+  return fail(`Copied ${done}. Couldn't copy ${failed.length}: ${failed.slice(0, 5).join(", ")}${failed.length > 5 ? "…" : ""}. Sign in with Google again or check those Docs are shared with you.`);
 }

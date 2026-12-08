@@ -8,6 +8,7 @@ import { EmptyState, ErrorState, PaneSkeleton } from "@/components/ui/states";
 import { requireAdmin } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { ilikeTerm } from "@/lib/admin/queries";
+import { WaitingDocsCard, isDocsResult } from "@/components/admin/doc-import";
 import { DIFFICULTIES, DIFFICULTY_LABEL, INSTRUMENTS, INSTRUMENT_LABEL, difficultyLabel, instrumentLabel, isDifficulty, isInstrument } from "@/lib/admin/sheet-music";
 
 export const metadata: Metadata = { title: "Lessons" };
@@ -159,6 +160,12 @@ async function Library({ searchParams }: { searchParams: SearchParams }) {
   );
 }
 
+async function Waiting({ searchParams }: { searchParams: SearchParams }) {
+  await requireAdmin();
+  const docs = one((await searchParams).docs);
+  return <WaitingDocsCard result={isDocsResult(docs) ? docs : undefined} />;
+}
+
 async function ArchiveToggle({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams;
   const archived = one(sp.archived) === "1";
@@ -188,6 +195,9 @@ export default function SheetMusicPage({ searchParams }: { searchParams: SearchP
           Add lesson
         </LinkButton>
       </div>
+      <Suspense fallback={null}>
+        <Waiting searchParams={searchParams} />
+      </Suspense>
       <Suspense fallback={null}>
         <ArchiveToggle searchParams={searchParams} />
       </Suspense>
