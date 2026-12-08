@@ -3,6 +3,7 @@
  * (later) the student portal. Pure: no database or browser access.
  */
 import { z } from "zod";
+import { docIdFromUrl } from "@/lib/google/docs-text";
 
 export const SHEET_BUCKET = "sheet-music";
 
@@ -222,3 +223,20 @@ export const assignGroupSchema = z.object({
 });
 
 export const unassignGroupSchema = z.object({ assignmentId: z.uuid(), pieceId: z.uuid() });
+
+/** Lessons whose text still has to be copied in start with this line. */
+export const TEXT_PLACEHOLDER = "Song text to be added.";
+
+export function isWaitingForText(body: string | null): boolean {
+  return !body || body.trimStart().startsWith(TEXT_PLACEHOLDER);
+}
+
+export const importDocSchema = z.object({
+  pieceId: z.uuid({ message: "Something went wrong. Refresh and try again." }),
+  docUrl: z
+    .string()
+    .trim()
+    .min(1, { message: "Paste the Google Doc link." })
+    .max(500, { message: "That link is too long." })
+    .refine((v) => docIdFromUrl(v) !== null, { message: "Paste a Google Docs link (docs.google.com/document/d/…)." }),
+});

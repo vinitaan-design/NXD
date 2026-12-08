@@ -18,6 +18,7 @@ Migrations live in `supabase/migrations` and are applied in filename order.
 | `20261206000007_signup_instruments.sql` | Sign-up with several instruments (incl. music theory): `students.interested_program_ids` keeps every ticked instrument, the first is the main `program_id`; `private.link_account` reads the new `programs` list and still accepts the single `program` |
 | `20261206000008_student_grades.sql` | Exam grade (`students.grade`) next to level; the grade and level choices live in `school_settings` key `student_levels` (public read, admin edit); families may set the grade on their own students |
 | `20261206000009_lessons_library.sql` | One Lessons library: lessons can be text-only (`body`), PDF optional, `tags`, `sort_order`, instrument `any` (SNG codes); `sheet_music_plan_assignments` (plan or all students, resolved live); `sheet_music_progress` + `set_lesson_done`; `family_sheet_music()` and `admin_sheet_music_reach()`; moves the getting-started lessons into the library, assigns them to the Free plan and unpublishes the old courses |
+| `20261208000010_lesson_doc_sources.sql` | `sheet_music_sources`: the Google Doc a lesson's text is copied from (admin only), for "Copy text from a Google Doc" and the library's "copy all waiting" button |
 
 ## Tables at a glance
 

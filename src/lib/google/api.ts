@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import type { GoogleConfig } from "./config";
 import { googleEventSchema, toCalEvent, type CalEvent } from "./events";
+import { DOCS_SCOPE } from "./docs-text";
 
 export const CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar.events";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
@@ -11,7 +12,7 @@ const TIMEOUT_MS = 10_000;
 /** revoked: the sign-in was removed or expired and Nikhil must connect again. */
 export class GoogleError extends Error {
   constructor(
-    readonly kind: "revoked" | "not_found" | "conflict" | "http" | "network",
+    readonly kind: "revoked" | "forbidden" | "not_found" | "conflict" | "http" | "network",
     message: string,
   ) {
     super(message);
@@ -19,7 +20,7 @@ export class GoogleError extends Error {
   }
 }
 
-async function call(url: string, init: RequestInit): Promise<Response> {
+export async function call(url: string, init: RequestInit): Promise<Response> {
   let res: Response;
   try {
     res = await fetch(url, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS), cache: "no-store" });
@@ -30,6 +31,7 @@ async function call(url: string, init: RequestInit): Promise<Response> {
   const body = await res.text().catch(() => "");
   if (res.status === 400 && body.includes("invalid_grant")) throw new GoogleError("revoked", "invalid_grant");
   if (res.status === 401) throw new GoogleError("revoked", "unauthorized");
+  if (res.status === 403) throw new GoogleError("forbidden", body.slice(0, 200));
   if (res.status === 404 || res.status === 410) throw new GoogleError("not_found", `${res.status}`);
   if (res.status === 409) throw new GoogleError("conflict", "409");
   throw new GoogleError("http", `${res.status} ${body.slice(0, 200)}`);
@@ -57,6 +59,41 @@ const tokenSchema = z.object({
 });
 
 const idClaimsSchema = z.object({ email: z.string(), email_verified: z.boolean().optional() });
+
+/** Sign-in for reading Google Docs: a one-hour access token, nothing stored in the database. */
+export function docsAuthUrl(config: GoogleConfig, redirectUri: string, state: string): string {
+  const q = new URLSearchParams({
+    client_id: config.clientId,
+    redirect_uri: redirectUri,
+    response_type: "code",
+    scope: `openid email ${DOCS_SCOPE}`,
+    access_type: "online",
+    prompt: "select_account",
+    state,
+  });
+  return `https://accounts.google.com/o/oauth2/v2/auth?${q.toString()}`;
+}
+
+/** Swaps a Docs sign-in code for a short-lived access token. */
+export async function exchangeDocsCode(
+  config: GoogleConfig,
+  code: string,
+  redirectUri: string,
+): Promise<{ accessToken: string; scopes: string[] }> {
+  const res = await call(TOKEN_URL, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      code,
+      client_id: config.clientId,
+      client_secret: config.clientSecret,
+      redirect_uri: redirectUri,
+      grant_type: "authorization_code",
+    }),
+  });
+  const tokens = tokenSchema.parse(await res.json());
+  return { accessToken: tokens.access_token, scopes: (tokens.scope ?? "").split(" ") };
+}
 
 /** Swaps the sign-in code for tokens. The id_token comes straight from Google over TLS, so its claims are read without re-verifying. */
 export async function exchangeCode(

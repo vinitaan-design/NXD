@@ -10,6 +10,7 @@ import { PaneSkeleton } from "@/components/ui/states";
 import { ActionForm } from "@/components/admin/action-form";
 import { PieceForm } from "@/components/admin/piece-form";
 import { PieceStudents } from "@/components/admin/sheet-music-cards";
+import { DocImportCard, isDocsResult } from "@/components/admin/doc-import";
 import { requireAdmin } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { archivePiece, duplicatePiece, restorePiece } from "@/lib/admin/sheet-music-actions";
@@ -79,6 +80,7 @@ async function Piece({ params, searchParams }: { params: Params; searchParams: S
       : Promise.resolve(null),
   ]);
   const saved = Array.isArray(sp.saved) ? sp.saved[0] : sp.saved;
+  const docsParam = Array.isArray(sp.docs) ? sp.docs[0] : sp.docs;
   const archived = Boolean(p.archived_at);
 
   return (
@@ -169,6 +171,10 @@ async function Piece({ params, searchParams }: { params: Params; searchParams: S
           <PieceStudents pieceId={p.id} archived={archived} />
         </Suspense>
       </div>
+
+      <Suspense fallback={<PaneSkeleton cards={0} />}>
+        <DocImportCard pieceId={p.id} result={isDocsResult(docsParam) ? docsParam : undefined} />
+      </Suspense>
 
       <Card className="stack">
         <h3>Edit details</h3>
