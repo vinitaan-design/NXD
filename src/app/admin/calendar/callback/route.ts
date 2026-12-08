@@ -2,8 +2,8 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { requireAdmin } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
-import { CALENDAR_SCOPE, exchangeCode, exchangeDocsCode } from "@/lib/google/api";
-import { readGoogleConfig } from "@/lib/google/config";
+import { exchangeCode, exchangeDocsCode, hasCalendarAccess } from "@/lib/google/api";
+import { readCalendarMode, readGoogleConfig } from "@/lib/google/config";
 import { sealSecret } from "@/lib/google/crypto";
 import {
   DOCS_RETURN_COOKIE,
@@ -83,7 +83,7 @@ export async function GET(request: NextRequest) {
   } catch {
     return done("failed");
   }
-  if (!granted.scopes.includes(CALENDAR_SCOPE)) return done("scope");
+  if (!hasCalendarAccess(granted.scopes, readCalendarMode())) return done("scope");
 
   const supabase = await createClient();
   const { error } = await supabase.from("calendar_connection").upsert(

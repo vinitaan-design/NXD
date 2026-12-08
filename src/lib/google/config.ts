@@ -43,3 +43,15 @@ export function readGoogleConfig(source: Record<string, string | undefined> = pr
     },
   };
 }
+
+/**
+ * read_only (the default): NXD only reads the class calendar, to check for
+ * personal events and spot classes moved there. It never adds, changes or
+ * deletes events or sends invites, and asks Google for read-only access.
+ * sync: NXD also puts classes on the calendar with Meet links and invites.
+ */
+export type CalendarMode = "read_only" | "sync";
+
+export function readCalendarMode(source: Record<string, string | undefined> = process.env): CalendarMode {
+  return source.GOOGLE_CALENDAR_MODE?.trim().toLowerCase() === "sync" ? "sync" : "read_only";
+}

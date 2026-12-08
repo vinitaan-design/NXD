@@ -7,6 +7,7 @@ import { requireAdmin } from "@/lib/auth/dal";
 import { disconnectCalendar, resolveCalendarChange, setCalendarTeacher, syncCalendarNow } from "@/lib/admin/calendar-actions";
 import { teacherOptions } from "@/lib/admin/queries";
 import { fmtShortDay, fmtTime } from "@/lib/admin/time";
+import { readCalendarMode } from "@/lib/google/config";
 import { CONNECT_RESULT_MESSAGE, isConnectResult } from "@/lib/google/oauth";
 import { getCalendarLink, SYNC_DAYS, syncClasses, type DriftItem } from "@/lib/google/sync";
 
@@ -26,7 +27,7 @@ function ConnectLink({ label }: { label: string }) {
   );
 }
 
-function DriftRow({ d }: { d: DriftItem }) {
+function DriftRow({ d, canWrite }: { d: DriftItem; canWrite: boolean }) {
   const was = `${fmtShortDay(d.startsAt)}, ${fmtTime(d.startsAt)}`;
   return (
     <div className="li">
@@ -59,10 +60,12 @@ function DriftRow({ d }: { d: DriftItem }) {
             <input type="hidden" name="choice" value="cancel" />
           </ActionForm>
         )}
-        <ActionForm action={resolveCalendarChange} submitLabel="Put back" variant="default" size="sm" inline pendingLabel="Saving…">
-          <input type="hidden" name="classId" value={d.classId} />
-          <input type="hidden" name="choice" value="put_back" />
-        </ActionForm>
+        {canWrite ? (
+          <ActionForm action={resolveCalendarChange} submitLabel="Put back" variant="default" size="sm" inline pendingLabel="Saving…">
+            <input type="hidden" name="classId" value={d.classId} />
+            <input type="hidden" name="choice" value="put_back" />
+          </ActionForm>
+        ) : null}
       </div>
     </div>
   );
@@ -106,8 +109,17 @@ export async function CalendarCard({ result }: { result?: string }) {
         <h3>Google Calendar</h3>
         {banner}
         <p className="muted small">
-          Connect the teacher&rsquo;s Google Calendar once. NXD will then check it for personal events before booking, add classes with a Meet
-          link and email invites, and flag classes moved or deleted there.
+          {readCalendarMode() === "sync" ? (
+            <>
+              Connect the teacher&rsquo;s Google Calendar once. NXD will then check it for personal events before booking, add classes with a
+              Meet link and email invites, and flag classes moved or deleted there.
+            </>
+          ) : (
+            <>
+              Connect the teacher&rsquo;s Google Calendar once. NXD will only read it, to check for personal events before booking. It
+              won&rsquo;t add, change or delete events or send invites, and Google will ask for view-only access.
+            </>
+          )}
         </p>
         <div>
           <ConnectLink label="Connect Google Calendar" />
@@ -143,14 +155,36 @@ export async function CalendarCard({ result }: { result?: string }) {
     <Card className="stack" id="calendar">
       <div className="row between">
         <h3>Google Calendar</h3>
-        <Chip tone={report?.ok ? "good" : "warn"}>{report?.ok ? "In sync" : "Partly synced"}</Chip>
+        {link.canWrite ? (
+          <Chip tone={report?.ok ? "good" : "warn"}>{report?.ok ? "In sync" : "Partly synced"}</Chip>
+        ) : (
+          <Chip tone={report?.ok ? "good" : "warn"}>{report?.ok ? "Read-only" : "Couldn't check"}</Chip>
+        )}
       </div>
       {banner}
-      <p className="small">
-        Connected to <b>{link.email}</b>. Classes for the next {SYNC_DAYS / 7} weeks are on this calendar, and personal events there block
-        booking. Checked at {fmtTime(synced.toISOString())}.
-      </p>
-      {report && !report.ok ? (
+      {link.canWrite ? (
+        <p className="small">
+          Connected to <b>{link.email}</b>. Classes for the next {SYNC_DAYS / 7} weeks are on this calendar, and personal events there block
+          booking. Checked at {fmtTime(synced.toISOString())}.
+        </p>
+      ) : (
+        <p className="small">
+          Connected to <b>{link.email}</b>, read-only. Personal events there block booking, but NXD doesn&rsquo;t add, change or delete events or
+          send invites. Share each class&rsquo;s Meet link with the student on WhatsApp. Checked at {fmtTime(synced.toISOString())}.
+        </p>
+      )}
+      {link.needsWriteAccess ? (
+        <Alert tone="warn">
+          Calendar sync is turned on, but this calendar was connected with view-only access. Reconnect it to let NXD add classes.
+          <div style={{ marginTop: 8 }}>
+            <ConnectLink label="Reconnect Google Calendar" />
+          </div>
+        </Alert>
+      ) : null}
+      {report && !report.ok && report.readOnly ? (
+        <Alert tone="warn">Google Calendar couldn&rsquo;t be checked just now. Refresh in a minute.</Alert>
+      ) : null}
+      {report && !report.ok && !report.readOnly ? (
         <Alert tone="warn">Some classes didn&rsquo;t reach Google Calendar. They&rsquo;ll be retried on the next sync.</Alert>
       ) : null}
       {report?.drift.length ? (
@@ -158,11 +192,11 @@ export async function CalendarCard({ result }: { result?: string }) {
           <h4>Changed in Google Calendar</h4>
           <p className="muted small">
             These classes were moved or deleted in Google Calendar. Choose which time is right so the student&rsquo;s schedule and session count
-            stay correct.
+            stay correct.{link.canWrite ? null : " To keep NXD's time, change it back in Google Calendar."}
           </p>
           <div className="list">
             {report.drift.map((d) => (
-              <DriftRow key={d.classId} d={d} />
+              <DriftRow key={d.classId} d={d} canWrite={link.canWrite} />
             ))}
           </div>
         </div>
@@ -174,14 +208,21 @@ export async function CalendarCard({ result }: { result?: string }) {
         </p>
       ) : null}
       <div className="row" style={{ gap: 8, flexWrap: "wrap", alignItems: "flex-end" }}>
-        <ActionForm action={syncCalendarNow} submitLabel="Sync now" variant="default" size="sm" inline pendingLabel="Syncing…" />
+        <ActionForm
+          action={syncCalendarNow}
+          submitLabel={link.canWrite ? "Sync now" : "Check now"}
+          variant="default"
+          size="sm"
+          inline
+          pendingLabel={link.canWrite ? "Syncing…" : "Checking…"}
+        />
         <details>
           <summary className="btn btn-sm">Settings</summary>
           <div className="popover stack">
             <ActionForm action={setCalendarTeacher} submitLabel="Save" size="sm" pendingLabel="Saving…">
               <ASelect
                 name="teacherId"
-                label="Whose classes go on this calendar"
+                label={link.canWrite ? "Whose classes go on this calendar" : "Whose classes are checked against this calendar"}
                 options={teachers}
                 placeholder="All classes"
                 defaultValue={link.teacherId ?? ""}
@@ -189,7 +230,7 @@ export async function CalendarCard({ result }: { result?: string }) {
               />
             </ActionForm>
             <ActionForm action={disconnectCalendar} submitLabel="Disconnect" variant="danger" size="sm" pendingLabel="Disconnecting…">
-              <p className="muted small">NXD stops reading and changing the calendar. Classes already on it stay there.</p>
+              <p className="muted small">NXD stops reading{link.canWrite ? " and changing" : ""} the calendar. Events already on it stay there.</p>
             </ActionForm>
           </div>
         </details>
