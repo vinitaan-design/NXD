@@ -33,7 +33,7 @@ export const ADMIN_NAV: readonly NavItem[] = [
   { key: "schedule", label: "Scheduling", href: "/admin/schedule", phase: 3, summary: "Classes, weekly slots, reschedule requests and Meet links." },
   { key: "payments", label: "Payments", href: "/admin/payments", phase: 3, summary: "Record UPI and bank payments, invoices and reminders." },
   { key: "sheet-music", label: "Lessons", href: "/admin/sheet-music", phase: 3, summary: "Sheet music lessons with demo videos and backing tracks, assigned to students or plans." },
-  { key: "curriculum", label: "Curriculum", href: "/admin/curriculum", phase: 5, summary: "Courses, lesson plans and feedback." },
+  { key: "curriculum", label: "Curriculum", href: "/admin/curriculum", phase: 5, summary: "Ordered lessons for each plan and grade, shown to students as their course." },
   { key: "pricing", label: "Pricing & discounts", href: "/admin/pricing", phase: 3, summary: "Plans, beta pricing, custom family prices and coupons." },
   { key: "blog", label: "Blog", href: "/admin/blog", phase: 6, summary: "Write posts and schedule publishing." },
   { key: "website", label: "Website content", href: "/admin/website", phase: 6, summary: "Edit home page text, media and announcements." },
@@ -46,7 +46,7 @@ export function findNavItem(items: readonly NavItem[], key: string): NavItem | u
 }
 
 /** Every phase up to and including this one has shipped its pages. */
-export const BUILT_THROUGH_PHASE: Phase = 4;
+export const BUILT_THROUGH_PHASE: Phase = 5;
 
 export function isBuilt(item: NavItem): boolean {
   return item.phase <= BUILT_THROUGH_PHASE;

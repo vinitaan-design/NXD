@@ -30,7 +30,7 @@ async function Library({ searchParams }: { searchParams: SearchParams }) {
   const supabase = await createClient();
   let query = supabase
     .from("sheet_music")
-    .select("id, code, title, composer, instrument, difficulty, tags, sort_order, pdf_path, body, demo_video_url, backing_video_url, backing_audio_path, archived_at, sheet_music_assignments(count), sheet_music_plan_assignments(plan_id, plans(name))")
+    .select("id, code, title, composer, instrument, difficulty, tags, sort_order, pdf_path, score_url, body, demo_video_url, backing_video_url, backing_audio_path, archived_at, sheet_music_assignments(count), sheet_music_plan_assignments(plan_id, plans(name))")
     .order("title")
     .limit(500);
   query = archived ? query.not("archived_at", "is", null) : query.is("archived_at", null);
@@ -130,6 +130,7 @@ async function Library({ searchParams }: { searchParams: SearchParams }) {
                       <div className="row" style={{ gap: 4, flexWrap: "wrap" }}>
                         {p.body ? <Chip>Text</Chip> : null}
                         {p.pdf_path ? <Chip>PDF</Chip> : null}
+                        {p.score_url ? <Chip>Score link</Chip> : null}
                         {p.demo_video_url ? <Chip tone="accent">Demo</Chip> : null}
                         {p.backing_video_url ? <Chip tone="accent">Backing video</Chip> : null}
                         {p.backing_audio_path ? <Chip tone="accent">Audio</Chip> : null}
