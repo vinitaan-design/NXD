@@ -742,6 +742,8 @@ export type Database = {
           id: string
           lesson_id: string | null
           rating: number | null
+          reviewed_at: string | null
+          sheet_music_id: string | null
           student_id: string
           student_note: string | null
           submitted_at: string | null
@@ -759,6 +761,8 @@ export type Database = {
           id?: string
           lesson_id?: string | null
           rating?: number | null
+          reviewed_at?: string | null
+          sheet_music_id?: string | null
           student_id: string
           student_note?: string | null
           submitted_at?: string | null
@@ -775,6 +779,8 @@ export type Database = {
           id?: string
           lesson_id?: string | null
           rating?: number | null
+          reviewed_at?: string | null
+          sheet_music_id?: string | null
           student_id?: string
           student_note?: string | null
           submitted_at?: string | null
@@ -794,6 +800,13 @@ export type Database = {
             columns: ["lesson_id"]
             isOneToOne: false
             referencedRelation: "lessons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "homework_sheet_music_id_fkey"
+            columns: ["sheet_music_id"]
+            isOneToOne: false
+            referencedRelation: "sheet_music"
             referencedColumns: ["id"]
           },
           {
@@ -1069,7 +1082,11 @@ export type Database = {
           covered_notes: string | null
           created_at: string
           id: string
+          feedback: string | null
           lesson_id: string | null
+          sheet_music_id: string | null
+          student_id: string
+          updated_at: string
         }
         ComputedFields: never
         Insert: {
@@ -1078,7 +1095,11 @@ export type Database = {
           covered_notes?: string | null
           created_at?: string
           id?: string
+          feedback?: string | null
           lesson_id?: string | null
+          sheet_music_id?: string | null
+          student_id: string
+          updated_at?: string
         }
         Update: {
           author_id?: string | null
@@ -1086,7 +1107,11 @@ export type Database = {
           covered_notes?: string | null
           created_at?: string
           id?: string
+          feedback?: string | null
           lesson_id?: string | null
+          sheet_music_id?: string | null
+          student_id?: string
+          updated_at?: string
         }
         Relationships: [
           {
@@ -1108,6 +1133,20 @@ export type Database = {
             columns: ["lesson_id"]
             isOneToOne: false
             referencedRelation: "lessons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lesson_logs_sheet_music_id_fkey"
+            columns: ["sheet_music_id"]
+            isOneToOne: false
+            referencedRelation: "sheet_music"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lesson_logs_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
             referencedColumns: ["id"]
           },
         ]
@@ -2950,6 +2989,19 @@ export type Database = {
           p_class_id: string
           p_outcome: string
           p_reason?: string
+        }
+        Returns: string
+      }
+      admin_save_class_note: {
+        Args: {
+          p_class_id: string
+          p_covered?: string
+          p_feedback?: string
+          p_practice_details?: string
+          p_practice_due?: string
+          p_practice_title?: string
+          p_sheet_music_id?: string
+          p_student_id: string
         }
         Returns: string
       }

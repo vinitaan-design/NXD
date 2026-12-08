@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { NoStudents } from "@/components/portal/no-students";
 import { PaidGate } from "@/components/portal/paid-gate";
@@ -30,14 +31,13 @@ async function Progress({ searchParams }: { searchParams: SearchParams }) {
   const [enrolments, lessons, homework, notes, exams] = await Promise.all([
     supabase.from("enrollments").select("status, late_cancel, classes!inner(starts_at)").eq("student_id", student.id).limit(2000),
     getStudentLessons(student.id),
-    supabase.from("homework").select("id, submitted_at, feedback, rating").eq("student_id", student.id),
+    supabase.from("homework").select("id, submitted_at").eq("student_id", student.id),
     supabase
       .from("lesson_logs")
-      .select("id, covered_notes, created_at, classes!inner(starts_at, enrollments!inner(student_id))")
-      .eq("classes.enrollments.student_id", student.id)
-      .not("covered_notes", "is", null)
+      .select("id, covered_notes, feedback, sheet_music(id, title), classes!inner(starts_at)")
+      .eq("student_id", student.id)
       .order("created_at", { ascending: false })
-      .limit(6),
+      .limit(8),
     supabase.from("exam_entries").select("id, board, subject, grade, session_month, result, score").eq("student_id", student.id).order("session_month", { ascending: false }),
   ]);
   if (enrolments.error) return <ErrorState title="Progress didn't load">Refresh the page to try again.</ErrorState>;
@@ -114,22 +114,34 @@ async function Progress({ searchParams }: { searchParams: SearchParams }) {
         </div>
       </Card>
       <Card className="stack">
-        <h3>What you covered in class</h3>
+        <h3>Notes from your teacher</h3>
         {notes.data?.length ? (
           <div className="list">
-            {notes.data.map((n) => (
+            {[...notes.data].sort((a, b) => b.classes.starts_at.localeCompare(a.classes.starts_at)).map((n) => (
               <div key={n.id} className="li">
                 <div className="grow">
                   <b className="small">{fmtDate(n.classes.starts_at)}</b>
-                  <p className="small" style={{ whiteSpace: "pre-wrap" }}>
-                    {n.covered_notes}
-                  </p>
+                  {n.sheet_music ? (
+                    <p className="small">
+                      Lesson: <Link href={`/portal/lessons/${n.sheet_music.id}`}>{n.sheet_music.title}</Link>
+                    </p>
+                  ) : null}
+                  {n.covered_notes ? (
+                    <p className="small" style={{ whiteSpace: "pre-wrap" }}>
+                      {n.covered_notes}
+                    </p>
+                  ) : null}
+                  {n.feedback ? (
+                    <p className="small" style={{ whiteSpace: "pre-wrap", color: "var(--good)" }}>
+                      Feedback: {n.feedback}
+                    </p>
+                  ) : null}
                 </div>
               </div>
             ))}
           </div>
         ) : (
-          <p className="muted small">Your teacher&rsquo;s class notes will appear here.</p>
+          <p className="muted small">After each class your teacher writes what you covered and how it went. It shows up here.</p>
         )}
       </Card>
       {exams.data?.length ? (

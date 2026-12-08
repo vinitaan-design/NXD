@@ -157,6 +157,7 @@ async function HomeworkDue() {
     .from("homework")
     .select("id, title, due_at, students(full_name)")
     .is("submitted_at", null)
+    .is("reviewed_at", null)
     .is("feedback", null)
     .order("due_at", { ascending: true, nullsFirst: false })
     .limit(3);
