@@ -77,7 +77,7 @@ async function Library({ searchParams }: { searchParams: SearchParams }) {
         </div>
         {archived ? <input type="hidden" name="archived" value="1" /> : null}
         <button type="submit" className="btn">
-          Filter
+          Apply filter
         </button>
         {filtered ? (
           <Link href={archived ? "/admin/sheet-music?archived=1" : "/admin/sheet-music"} className="btn btn-ghost">
