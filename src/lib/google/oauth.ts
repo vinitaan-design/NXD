@@ -17,7 +17,7 @@ export function callbackUrl(request: NextRequest): string {
 export type ConnectResult = "connected" | "denied" | "state" | "scope" | "failed" | "off";
 
 export const CONNECT_RESULT_MESSAGE: Record<ConnectResult, string> = {
-  connected: "Google Calendar is connected. Upcoming classes are being added to it.",
+  connected: "Google Calendar is connected.",
   denied: "Google sign-in was cancelled, so nothing changed.",
   state: "That sign-in link had expired. Try connecting again.",
   scope: "Google Calendar access wasn't allowed. Connect again and tick the calendar box on Google's screen.",

@@ -1,10 +1,23 @@
 import "server-only";
 import { z } from "zod";
-import type { GoogleConfig } from "./config";
+import type { CalendarMode, GoogleConfig } from "./config";
 import { googleEventSchema, toCalEvent, type CalEvent } from "./events";
 import { DOCS_SCOPE } from "./docs-text";
 
+/** Read and write events (sync mode). */
 export const CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar.events";
+/** Read events only (read-only mode). */
+export const CALENDAR_READ_SCOPE = "https://www.googleapis.com/auth/calendar.events.readonly";
+
+/** The calendar access to ask Google for, so the consent screen matches what NXD does. */
+export function calendarScopeFor(mode: CalendarMode): string {
+  return mode === "sync" ? CALENDAR_SCOPE : CALENDAR_READ_SCOPE;
+}
+
+/** Whether the scopes Google granted are enough for this mode. */
+export function hasCalendarAccess(scopes: readonly string[], mode: CalendarMode): boolean {
+  return scopes.includes(CALENDAR_SCOPE) || (mode === "read_only" && scopes.includes(CALENDAR_READ_SCOPE));
+}
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const API = "https://www.googleapis.com/calendar/v3";
 const TIMEOUT_MS = 10_000;
@@ -37,15 +50,16 @@ export async function call(url: string, init: RequestInit): Promise<Response> {
   throw new GoogleError("http", `${res.status} ${body.slice(0, 200)}`);
 }
 
-export function authUrl(config: GoogleConfig, redirectUri: string, state: string): string {
+export function authUrl(config: GoogleConfig, redirectUri: string, state: string, mode: CalendarMode): string {
   const q = new URLSearchParams({
     client_id: config.clientId,
     redirect_uri: redirectUri,
     response_type: "code",
-    scope: `openid email ${CALENDAR_SCOPE}`,
+    scope: `openid email ${calendarScopeFor(mode)}`,
     access_type: "offline",
     prompt: "consent",
-    include_granted_scopes: "true",
+    // In read-only mode, don't fold in write access granted earlier.
+    include_granted_scopes: mode === "sync" ? "true" : "false",
     state,
   });
   return `https://accounts.google.com/o/oauth2/v2/auth?${q.toString()}`;
@@ -119,7 +133,7 @@ export async function exchangeCode(
   return { refreshToken: tokens.refresh_token, email: claims.email.toLowerCase(), scopes: (tokens.scope ?? "").split(" ") };
 }
 
-export async function accessToken(config: GoogleConfig, refreshToken: string): Promise<string> {
+export async function accessToken(config: GoogleConfig, refreshToken: string): Promise<{ token: string; scopes: string[] }> {
   const res = await call(TOKEN_URL, {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
@@ -130,7 +144,8 @@ export async function accessToken(config: GoogleConfig, refreshToken: string): P
       grant_type: "refresh_token",
     }),
   });
-  return tokenSchema.parse(await res.json()).access_token;
+  const tokens = tokenSchema.parse(await res.json());
+  return { token: tokens.access_token, scopes: (tokens.scope ?? "").split(" ").filter(Boolean) };
 }
 
 export async function revoke(refreshToken: string): Promise<void> {
@@ -179,12 +194,18 @@ function eventBody(e: EventInput) {
   };
 }
 
-/** A calendar the app can read and write, with one access token per request. */
+/** A calendar the app reads (and, when canWrite, writes), with one access token per request. */
 export class CalendarClient {
   constructor(
     private readonly token: string,
     readonly calendarId: string,
+    readonly canWrite: boolean = false,
   ) {}
+
+  /** Backstop for read-only mode: no request that changes the calendar ever leaves the app. */
+  private assertWritable(): void {
+    if (!this.canWrite) throw new GoogleError("forbidden", "read-only: calendar writes are turned off");
+  }
 
   private url(path: string, query?: Record<string, string>): string {
     const q = query ? `?${new URLSearchParams(query).toString()}` : "";
@@ -232,6 +253,7 @@ export class CalendarClient {
 
   /** Adds the class's event, or restores and updates it if it already exists. */
   async insert(e: EventInput): Promise<CalEvent> {
+    this.assertWritable();
     const id = eventIdFor(e.classId);
     try {
       const res = await call(this.url("/events", { conferenceDataVersion: "1", sendUpdates: "all" }), {
@@ -248,6 +270,7 @@ export class CalendarClient {
 
   /** Updates an event; with addMeet, also gives it a Meet link if it has none. */
   async patch(eventId: string, e: EventInput): Promise<CalEvent> {
+    this.assertWritable();
     const res = await call(this.url(`/events/${encodeURIComponent(eventId)}`, { conferenceDataVersion: "1", sendUpdates: "all" }), {
       method: "PATCH",
       headers: this.headers(),
@@ -257,6 +280,7 @@ export class CalendarClient {
   }
 
   async remove(eventId: string): Promise<void> {
+    this.assertWritable();
     try {
       await call(this.url(`/events/${encodeURIComponent(eventId)}`, { sendUpdates: "all" }), { method: "DELETE", headers: this.headers() });
     } catch (e) {

@@ -20,6 +20,7 @@ export async function syncCalendarNow(): Promise<FormState> {
   revalidatePath(PATH);
   if (!report) return fail("Google Calendar isn't connected.");
   if (!report.ok) return fail(`Some classes didn't sync.${syncNote(report)}`);
+  if (report.readOnly) return ok(`Checked Google Calendar. Nothing was changed there.${syncNote(report)}`);
   const changed = report.counts.created + report.counts.linked + report.counts.updated + report.counts.removed;
   return ok(changed ? `Synced ${changed} class${changed === 1 ? "" : "es"}.${syncNote(report)}` : `Everything is already in step.${syncNote(report)}`);
 }
@@ -39,7 +40,7 @@ export async function setCalendarTeacher(_prev: FormState, formData: FormData): 
     .from("audit_log")
     .insert({ actor_id: viewer.userId, action: "calendar_teacher", entity: "calendar_connection", entity_id: parsed.data.teacherId ?? "all" });
   revalidatePath(PATH);
-  return ok("Saved. Only these classes will go on the calendar from now on.");
+  return ok("Saved. Only these classes are checked against this calendar from now on.");
 }
 
 /** Removes NXD's access to the calendar. Events already added stay on it. */
@@ -99,6 +100,7 @@ export async function resolveCalendarChange(_prev: FormState, formData: FormData
   }
 
   if (choice === "put_back") {
+    if (!link.canWrite) return fail("Google Calendar is read-only for now, so NXD can't put the event back. Move it back in Google Calendar, or choose another option.");
     const input = {
       start: cls.starts_at,
       end: new Date(new Date(cls.starts_at).getTime() + cls.duration_min * 60_000).toISOString(),

@@ -2,8 +2,8 @@ import "server-only";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { fmtShortDay, fmtTime } from "@/lib/admin/time";
-import { accessToken, CalendarClient, GoogleError, type EventInput } from "./api";
-import { readGoogleConfig, type GoogleConfig } from "./config";
+import { accessToken, CALENDAR_SCOPE, CalendarClient, GoogleError, type EventInput } from "./api";
+import { readCalendarMode, readGoogleConfig, type CalendarMode, type GoogleConfig } from "./config";
 import { openSecret } from "./crypto";
 import { checkWindow, classDrift, slotStarts, type CalEvent, type ClashResult, type Drift } from "./events";
 
@@ -21,6 +21,11 @@ export type CalendarLink =
       calendarId: string;
       teacherId: string | null;
       lastSyncedAt: string | null;
+      mode: CalendarMode;
+      /** Sync mode and Google granted write access. False means NXD only reads the calendar. */
+      canWrite: boolean;
+      /** Sync mode is on, but the saved sign-in is read-only: connect again to allow writes. */
+      needsWriteAccess: boolean;
       client: CalendarClient;
     };
 
@@ -37,7 +42,9 @@ export const getCalendarLink = cache(async (): Promise<CalendarLink> => {
   const refresh = openSecret(row.refresh_token_enc, cfg.config.tokenKey);
   if (!refresh) return { state: "broken", email: row.google_email, reason: "key" };
   try {
-    const token = await accessToken(cfg.config, refresh);
+    const granted = await accessToken(cfg.config, refresh);
+    const mode = readCalendarMode();
+    const canWrite = mode === "sync" && granted.scopes.includes(CALENDAR_SCOPE);
     return {
       state: "connected",
       config: cfg.config,
@@ -45,7 +52,10 @@ export const getCalendarLink = cache(async (): Promise<CalendarLink> => {
       calendarId: row.calendar_id,
       teacherId: row.teacher_id,
       lastSyncedAt: row.last_synced_at,
-      client: new CalendarClient(token, row.calendar_id),
+      mode,
+      canWrite,
+      needsWriteAccess: mode === "sync" && !canWrite,
+      client: new CalendarClient(granted.token, row.calendar_id, canWrite),
     };
   } catch (e) {
     const reason = e instanceof GoogleError && e.kind === "revoked" ? "revoked" : "unreachable";
@@ -129,6 +139,8 @@ async function syncOne(link: Connected, c: SyncClass, events: Map<string, CalEve
   };
 
   try {
+    if (!link.canWrite) return await checkOnly(link, c, events);
+
     if (!wanted) {
       // Cancelled (or moved to another teacher) after it was on the calendar: take it off.
       if (c.gcal_event_id && c.gcal_synced_starts_at && future) {
@@ -200,6 +212,20 @@ async function syncOne(link: Connected, c: SyncClass, events: Map<string, CalEve
   }
 }
 
+/**
+ * Read-only mode: nothing is added to, changed on or removed from Google
+ * Calendar. Classes already linked to an event are still compared with it,
+ * so a class moved or deleted there shows up for an admin to settle.
+ */
+async function checkOnly(link: Connected, c: SyncClass, events: Map<string, CalEvent>): Promise<SyncOutcome> {
+  const linkedAndOn = c.gcal_event_id && c.gcal_synced_starts_at && c.status === "scheduled" && usesCalendar(link, c.teacher_id);
+  if (!c.gcal_event_id || !linkedAndOn) return { kind: "skipped" };
+  const event = events.get(c.gcal_event_id) ?? (await link.client.get(c.gcal_event_id)) ?? undefined;
+  const synced = { starts_at: c.gcal_synced_starts_at ?? c.starts_at, duration_min: c.gcal_synced_duration ?? c.duration_min };
+  const google = classDrift(event, synced);
+  return google.kind === "none" ? { kind: "unchanged" } : { kind: "drift", drift: google };
+}
+
 async function pool<T, R>(items: readonly T[], size: number, fn: (item: T) => Promise<R>): Promise<R[]> {
   const out: R[] = new Array<R>(items.length);
   let next = 0;
@@ -232,6 +258,8 @@ export type DriftItem = { classId: string; startsAt: string; durationMin: number
 
 export type SyncReport = {
   ok: boolean;
+  /** Nothing was written to Google Calendar (read-only mode). */
+  readOnly: boolean;
   counts: Record<Exclude<SyncOutcome["kind"], "drift">, number>;
   drift: DriftItem[];
   clashes: { classId: string; startsAt: string; who: string }[];
@@ -255,6 +283,7 @@ export async function syncClasses(classIds?: readonly string[]): Promise<SyncRep
   const { data, error } = await query.returns<SyncClass[]>();
   const report: SyncReport = {
     ok: !error,
+    readOnly: !link.canWrite,
     counts: { created: 0, linked: 0, updated: 0, removed: 0, unchanged: 0, skipped: 0, failed: 0 },
     drift: [],
     clashes: [],
@@ -291,7 +320,8 @@ export async function syncClasses(classIds?: readonly string[]): Promise<SyncRep
 export function syncNote(report: SyncReport | null): string {
   if (!report) return "";
   const parts: string[] = [];
-  if (report.counts.failed || !report.ok) parts.push("Google Calendar didn't update; it will retry on the next sync.");
+  if (report.counts.failed || !report.ok)
+    parts.push(report.readOnly ? "Google Calendar couldn't be checked just now." : "Google Calendar didn't update; it will retry on the next sync.");
   else if (report.counts.created + report.counts.linked + report.counts.updated + report.counts.removed > 0) parts.push("Google Calendar updated.");
   if (report.clashes.length) {
     const list = report.clashes.slice(0, 4).map((c) => `${fmtShortDay(c.startsAt)} ${fmtTime(c.startsAt)}`);
