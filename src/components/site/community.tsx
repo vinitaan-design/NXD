@@ -1,6 +1,6 @@
 import { LinkButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import type { PublicSettings } from "@/lib/public/content";
+import { getInstagramPosts, type PublicSettings } from "@/lib/public/content";
 
 /** Free plan entry point: the NXD Tribe WhatsApp group. Falls back to the chat link until a group invite is set. */
 export function WhatsAppGroupCard({ settings }: { settings: PublicSettings }) {
@@ -22,8 +22,13 @@ export function WhatsAppGroupCard({ settings }: { settings: PublicSettings }) {
   );
 }
 
-/** Instagram card. Links to the profile once an admin sets it; a live grid needs a Meta access token (later). */
-export function InstagramCard({ url }: { url: string | null }) {
+/**
+ * Instagram card. Shows the posts an admin picked (Instagram's own embed, no
+ * token needed); before any are picked, a link to the profile.
+ */
+export async function InstagramCard({ url }: { url: string | null }) {
+  const posts = await getInstagramPosts();
+  const items = posts.ok ? posts.data.slice(0, 3) : [];
   return (
     <Card className="stack">
       <div className="row between">
@@ -35,12 +40,29 @@ export function InstagramCard({ url }: { url: string | null }) {
         ) : null}
       </div>
       <p className="muted small">Short clips from classes, student milestones and practice reels.</p>
-      <div className="feed" aria-hidden="true">
-        {["Reels", "Batch jams", "Practice tips", "Student of the month", "Exam results", "Behind the scenes"].map((label) => (
-          <span key={label}>{label}</span>
-        ))}
-      </div>
-      {url ? null : <p className="muted small">Our Instagram link is coming soon.</p>}
+      {items.length ? (
+        <div className="ig-row">
+          {items.map((post, i) => (
+            <iframe
+              key={post.id}
+              src={post.embedUrl}
+              title={`Instagram post ${i + 1} from Music Lessons by NXD`}
+              loading="lazy"
+              referrerPolicy="strict-origin-when-cross-origin"
+              sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+            />
+          ))}
+        </div>
+      ) : (
+        <>
+          <div className="feed" aria-hidden="true">
+            {["Reels", "Batch jams", "Practice tips", "Student of the month", "Exam results", "Behind the scenes"].map((label) => (
+              <span key={label}>{label}</span>
+            ))}
+          </div>
+          {url ? null : <p className="muted small">Our Instagram link is coming soon.</p>}
+        </>
+      )}
     </Card>
   );
 }

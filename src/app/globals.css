@@ -301,6 +301,22 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .legal { max-width: 760px; padding-block: var(--space-10); display: flex; flex-direction: column; gap: var(--space-3); font-size: 1rem; line-height: 1.7; }
 .legal h2 { font-size: 1.3rem; margin-top: var(--space-4); }
 .legal ul { margin: 0; padding-left: 20px; }
+.post { max-width: 760px; padding-block: var(--space-10); display: flex; flex-direction: column; gap: var(--space-4); }
+.post-cover { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; background: var(--sunk); }
+.prose { display: flex; flex-direction: column; gap: var(--space-3); font-size: 1.05rem; line-height: 1.75; }
+.prose h2 { font-size: 1.4rem; margin-top: var(--space-4); }
+.prose h3 { font-size: 1.15rem; margin-top: var(--space-3); }
+.prose ul, .prose ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 4px; }
+.prose blockquote { margin: 0; padding: var(--space-2) var(--space-4); border-left: 4px solid var(--brand); background: var(--brand-soft); border-radius: 0 8px 8px 0; }
+.prose-video { margin-block: var(--space-2); }
+.post-card { display: flex; flex-direction: column; gap: var(--space-2); text-decoration: none; color: inherit; height: 100%; }
+.post-card img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; background: var(--sunk); }
+.post-card:hover h2, .post-card:focus-visible h2 { text-decoration: underline; }
+.post-meta { display: flex; flex-wrap: wrap; gap: var(--space-2); font-size: 0.85rem; color: var(--muted); }
+.editor-help { font-size: 0.85rem; background: var(--sunk); border-radius: 8px; padding: var(--space-3); }
+.publish-when { display: none; }
+form:has(.publish-choice input[value="schedule"]:checked) .publish-when { display: block; }
+.editor-help code { font-family: var(--mono, monospace); }
 .tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .tbl table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
 .tbl th, .tbl td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -328,6 +344,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .feed { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .feed span { aspect-ratio: 1; border-radius: 8px; background: var(--sunk); display: grid; place-items: center; font-size: 0.75rem; color: var(--muted); text-align: center; padding: 6px; }
 .feed span:nth-child(3n + 1) { background: var(--brand-soft); color: var(--brand); }
+.ig-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(240px, 1fr); gap: var(--space-3); overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; }
+.ig-row iframe { width: 100%; height: 460px; border: 1px solid var(--line); border-radius: 8px; background: var(--sunk); scroll-snap-align: start; }
+.thumb { width: 72px; height: 72px; border-radius: 8px; object-fit: cover; background: var(--sunk); border: 1px solid var(--line); flex: none; }
+.thumb-lg { width: 120px; height: 120px; }
+.photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--space-3); }
+.photo-grid figure { margin: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.photo-grid figure img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; background: var(--sunk); border: 1px solid var(--line); }
+.jump { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 
 /* ---------------------------------------------------------------------------
  * Admin core (phase 3): tables, segmented filters, calendar, inline forms

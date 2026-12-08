@@ -46,7 +46,7 @@ export function findNavItem(items: readonly NavItem[], key: string): NavItem | u
 }
 
 /** Every phase up to and including this one has shipped its pages. */
-export const BUILT_THROUGH_PHASE: Phase = 5;
+export const BUILT_THROUGH_PHASE: Phase = 6;
 
 export function isBuilt(item: NavItem): boolean {
   return item.phase <= BUILT_THROUGH_PHASE;

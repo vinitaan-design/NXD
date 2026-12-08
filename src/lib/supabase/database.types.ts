@@ -2961,6 +2961,13 @@ export type Database = {
         }
         Returns: number
       }
+      admin_set_order: {
+        Args: {
+          p_ids: string[]
+          p_kind: string
+        }
+        Returns: number
+      }
       admin_sheet_music_reach: {
         Args: {
           p_id: string
