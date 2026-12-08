@@ -14,6 +14,7 @@ describe("navigation", () => {
     for (const key of ["students", "schedule", "payments", "pricing"]) expect(placeholderSections(ADMIN_NAV)).not.toContain(key);
     expect(placeholderSections(ADMIN_NAV)).not.toContain("curriculum");
     expect(placeholderSections(ADMIN_NAV)).toContain("blog");
+    expect(placeholderSections(ADMIN_NAV)).not.toContain("website");
     expect(placeholderSections(PORTAL_NAV)).toEqual([]);
   });
   it("marks only the exact root as active for the overview", () => {

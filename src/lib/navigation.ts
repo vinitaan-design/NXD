@@ -10,6 +10,8 @@ export interface NavItem {
   label: string;
   href: string;
   phase: Phase;
+  /** Shipped ahead of the rest of its phase. */
+  ready?: boolean;
   /** Free accounts see the item, but it opens an upgrade prompt. */
   paidOnly?: boolean;
   summary: string;
@@ -36,7 +38,7 @@ export const ADMIN_NAV: readonly NavItem[] = [
   { key: "curriculum", label: "Curriculum", href: "/admin/curriculum", phase: 5, summary: "Ordered lessons for each plan and grade, shown to students as their course." },
   { key: "pricing", label: "Pricing & discounts", href: "/admin/pricing", phase: 3, summary: "Plans, beta pricing, custom family prices and coupons." },
   { key: "blog", label: "Blog", href: "/admin/blog", phase: 6, summary: "Write posts and schedule publishing." },
-  { key: "website", label: "Website content", href: "/admin/website", phase: 6, summary: "Edit home page text, media and announcements." },
+  { key: "website", label: "Website content", href: "/admin/website", phase: 6, ready: true, summary: "Edit home page text, media and announcements." },
   { key: "feedback", label: "Feedback & enquiries", href: "/admin/feedback", phase: 2, summary: "Testimonials to approve, trial requests and contact messages." },
   { key: "access", label: "Admin access", href: "/admin/access", phase: 1, summary: "Choose which email addresses get admin access." },
 ] as const;
@@ -49,7 +51,7 @@ export function findNavItem(items: readonly NavItem[], key: string): NavItem | u
 export const BUILT_THROUGH_PHASE: Phase = 5;
 
 export function isBuilt(item: NavItem): boolean {
-  return item.phase <= BUILT_THROUGH_PHASE;
+  return item.ready === true || item.phase <= BUILT_THROUGH_PHASE;
 }
 
 /** Section keys that use the generic [section] route (not built yet). */

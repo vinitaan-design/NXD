@@ -328,6 +328,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .feed { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .feed span { aspect-ratio: 1; border-radius: 8px; background: var(--sunk); display: grid; place-items: center; font-size: 0.75rem; color: var(--muted); text-align: center; padding: 6px; }
 .feed span:nth-child(3n + 1) { background: var(--brand-soft); color: var(--brand); }
+.ig-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(240px, 1fr); gap: var(--space-3); overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; }
+.ig-row iframe { width: 100%; height: 460px; border: 1px solid var(--line); border-radius: 8px; background: var(--sunk); scroll-snap-align: start; }
+.thumb { width: 72px; height: 72px; border-radius: 8px; object-fit: cover; background: var(--sunk); border: 1px solid var(--line); flex: none; }
+.thumb-lg { width: 120px; height: 120px; }
+.photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--space-3); }
+.photo-grid figure { margin: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.photo-grid figure img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; background: var(--sunk); border: 1px solid var(--line); }
+.jump { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 
 /* ---------------------------------------------------------------------------
  * Admin core (phase 3): tables, segmented filters, calendar, inline forms
