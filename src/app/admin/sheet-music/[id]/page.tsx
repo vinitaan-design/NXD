@@ -18,6 +18,7 @@ import { AutoScroll } from "@/components/lesson/auto-scroll";
 import { PdfPages } from "@/components/lesson/pdf-pages";
 import { SHEET_BUCKET, difficultyLabel, instrumentLabel, youtubeEmbedUrl } from "@/lib/admin/sheet-music";
 import { fmtDate } from "@/lib/admin/time";
+import { ScoreLink } from "@/components/lesson/score-link";
 
 export const metadata: Metadata = { title: "Lesson" };
 
@@ -61,7 +62,7 @@ async function Piece({ params, searchParams }: { params: Params; searchParams: S
   const { data: p } = await supabase
     .from("sheet_music")
     .select(
-      "id, code, title, composer, instrument, difficulty, description, body, tags, sort_order, pdf_path, backing_audio_path, demo_video_url, backing_video_url, archived_at, created_at, duplicated_from",
+      "id, code, title, composer, instrument, difficulty, description, body, tags, sort_order, pdf_path, score_url, backing_audio_path, demo_video_url, backing_video_url, archived_at, created_at, duplicated_from",
     )
     .eq("id", id)
     .maybeSingle();
@@ -164,6 +165,7 @@ async function Piece({ params, searchParams }: { params: Params; searchParams: S
               ) : null}
             </div>
           ) : null}
+          {p.score_url ? <ScoreLink url={p.score_url} title={p.title} /> : null}
           {p.demo_video_url ? <VideoEmbed title="Demo video" url={p.demo_video_url} /> : null}
           {p.backing_video_url ? <VideoEmbed title="Backing track video" url={p.backing_video_url} /> : null}
         </Card>
@@ -191,6 +193,7 @@ async function Piece({ params, searchParams }: { params: Params; searchParams: S
             tags: p.tags,
             sort_order: p.sort_order,
             pdf_path: p.pdf_path,
+            score_url: p.score_url,
             backing_audio_path: p.backing_audio_path,
             demo_video_url: p.demo_video_url,
             backing_video_url: p.backing_video_url,

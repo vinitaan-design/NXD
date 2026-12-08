@@ -2014,6 +2014,7 @@ export type Database = {
           id: string
           instrument: string
           pdf_path: string | null
+          score_url: string | null
           sort_order: number
           tags: string[]
           title: string
@@ -2036,6 +2037,7 @@ export type Database = {
           id?: string
           instrument: string
           pdf_path?: string | null
+          score_url?: string | null
           sort_order?: number
           tags?: string[]
           title: string
@@ -2057,6 +2059,7 @@ export type Database = {
           id?: string
           instrument?: string
           pdf_path?: string | null
+          score_url?: string | null
           sort_order?: number
           tags?: string[]
           title?: string

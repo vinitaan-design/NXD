@@ -15,6 +15,7 @@ export type PieceFormValues = {
   sort_order: number;
   pdf_path: string | null;
   backing_audio_path: string | null;
+  score_url: string | null;
   demo_video_url: string | null;
   backing_video_url: string | null;
 };
@@ -88,6 +89,14 @@ export function PieceForm({ piece, folder }: { piece?: PieceFormValues; folder: 
           folder={folder}
           defaultPath={piece?.backing_audio_path}
           currentLabel="The current audio"
+        />
+        <AInput
+          name="scoreUrl"
+          label="Score link: MuseScore, Ultimate Guitar or Songsterr (optional)"
+          inputMode="url"
+          placeholder="https://musescore.com/user/…/scores/…"
+          defaultValue={piece?.score_url ?? undefined}
+          hint="MuseScore scores play inside the lesson. Ultimate Guitar and Songsterr show as an Open button."
         />
         <AInput
           name="demoVideoUrl"

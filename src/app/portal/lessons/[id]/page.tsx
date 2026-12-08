@@ -8,6 +8,7 @@ import { AutoScroll } from "@/components/lesson/auto-scroll";
 import { PdfPages } from "@/components/lesson/pdf-pages";
 import { pickStudent } from "@/components/portal/student-switch";
 import { VideoFacade } from "@/components/site/video-facade";
+import { ScoreLink } from "@/components/lesson/score-link";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { ErrorState, PaneSkeleton } from "@/components/ui/states";
@@ -44,7 +45,7 @@ async function Lesson({ params, searchParams }: { params: Params; searchParams: 
   const supabase = await createClient();
   const { data: p } = await supabase
     .from("sheet_music")
-    .select("id, title, body, pdf_path, backing_audio_path, demo_video_url, backing_video_url")
+    .select("id, title, body, pdf_path, score_url, backing_audio_path, demo_video_url, backing_video_url")
     .eq("id", id)
     .maybeSingle();
   if (!p) notFound();
@@ -112,6 +113,12 @@ async function Lesson({ params, searchParams }: { params: Params; searchParams: 
         </AutoScroll>
       ) : p.pdf_path ? (
         <p className="small">The sheet music couldn&rsquo;t be loaded. Refresh the page to try again.</p>
+      ) : null}
+
+      {p.score_url ? (
+        <Card className="stack">
+          <ScoreLink url={p.score_url} title={p.title} />
+        </Card>
       ) : null}
 
       {audio?.data ? (

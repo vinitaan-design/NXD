@@ -85,6 +85,10 @@ describe("pieceSchema", () => {
     expect(text.tags).toEqual(["English", "Worship"]);
     expect(text.sortOrder).toBe(3);
     expect(pieceSchema.safeParse({ ...base, pdfPath: "", demoVideoUrl: "" }).success).toBe(false);
+    expect(pieceSchema.parse({ ...base, pdfPath: "", demoVideoUrl: "", scoreUrl: "https://musescore.com/user/1/scores/2/embed" }).scoreUrl).toBe(
+      "https://musescore.com/user/1/scores/2",
+    );
+    expect(pieceSchema.safeParse({ ...base, scoreUrl: "https://example.com/tab" }).success).toBe(false);
     expect(pieceSchema.safeParse({ ...base, instrument: "any" }).success).toBe(true);
   });
   it("needs a YouTube video link and a known instrument", () => {

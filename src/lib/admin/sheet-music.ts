@@ -3,6 +3,7 @@
  * (later) the student portal. Pure: no database or browser access.
  */
 import { z } from "zod";
+import { parseScoreLink } from "./score-links";
 import { docIdFromUrl } from "@/lib/google/docs-text";
 
 export const SHEET_BUCKET = "sheet-music";
@@ -122,6 +123,7 @@ export type DescribeInput = {
   difficulty: Difficulty | null;
   hasPdf: boolean;
   hasText: boolean;
+  hasScore?: boolean;
   hasDemo: boolean;
   hasBackingVideo: boolean;
   hasBackingAudio: boolean;
@@ -135,6 +137,7 @@ export function describePiece(p: DescribeInput): string {
   const parts: string[] = [];
   if (p.hasText) parts.push("step-by-step notes");
   if (p.hasPdf) parts.push("sheet music");
+  if (p.hasScore) parts.push("an online score");
   if (p.hasDemo) parts.push("a demo video");
   if (p.hasBackingVideo) parts.push("a backing track video");
   if (p.hasBackingAudio) parts.push("a backing track you can download");
@@ -168,6 +171,20 @@ const youtubeField = z
     return youtubeWatchUrl(id);
   });
 
+const scoreField = z
+  .string()
+  .trim()
+  .default("")
+  .transform((v, ctx) => {
+    if (v === "") return null;
+    const link = parseScoreLink(v);
+    if (!link) {
+      ctx.addIssue({ code: "custom", message: "Paste a MuseScore, Ultimate Guitar or Songsterr link." });
+      return z.NEVER;
+    }
+    return link.url;
+  });
+
 const pathField = (kind: FileKind) =>
   z
     .string()
@@ -195,11 +212,12 @@ export const pieceSchema = z.object({
   }),
   pdfPath: pathField("pdf"),
   audioPath: pathField("audio"),
+  scoreUrl: scoreField,
   demoVideoUrl: youtubeField,
   backingVideoUrl: youtubeField,
 }).superRefine((v, ctx) => {
-  if (!v.pdfPath && !v.body && !v.demoVideoUrl && !v.backingVideoUrl && !v.audioPath) {
-    ctx.addIssue({ code: "custom", path: ["body"], message: "Add lesson text, a PDF, a video or a backing track." });
+  if (!v.pdfPath && !v.body && !v.scoreUrl && !v.demoVideoUrl && !v.backingVideoUrl && !v.audioPath) {
+    ctx.addIssue({ code: "custom", path: ["body"], message: "Add lesson text, a PDF, a score link, a video or a backing track." });
   }
 });
 export type PieceInput = z.output<typeof pieceSchema>;
