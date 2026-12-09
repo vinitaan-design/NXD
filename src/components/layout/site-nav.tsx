@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 const LINKS = [
   { href: "/#lessons", label: "Lessons" },
@@ -10,12 +10,11 @@ const LINKS = [
   { href: "/team", label: "Team" },
   { href: "/showcase", label: "Showcase" },
   { href: "/blog", label: "Blog" },
-  { href: "/store", label: "Store" },
   { href: "/contact", label: "Contact" },
 ] as const;
 
-/** Public menu. Collapses behind a toggle on phones. */
-export function SiteNav() {
+/** Public menu. Collapses behind a toggle on phones; children go at the end (phone-only account link). */
+export function SiteNav({ children }: { children?: ReactNode }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   return (
@@ -31,6 +30,7 @@ export function SiteNav() {
             {link.label}
           </Link>
         ))}
+        {children ? <span className="nav-extra" onClick={() => setOpen(false)}>{children}</span> : null}
       </nav>
       <button
         type="button"

@@ -11,6 +11,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createClass, declineRequest, generateClasses, rescheduleClass } from "@/lib/admin/schedule-actions";
 import { SESSION_LENGTHS } from "@/lib/admin/core-schemas";
 import { lateCancelHours, teacherOptions } from "@/lib/admin/queries";
+import { readCalendarMode } from "@/lib/google/config";
 import {
   addDays,
   addMonths,
@@ -301,7 +302,11 @@ export default function SchedulePage({ searchParams }: { searchParams: SearchPar
       <Card className="stack">
         <h3>Make classes from weekly slots</h3>
         <p className="muted small">
-          Adds a class for every weekly slot in these dates, with the student&rsquo;s Meet link, and puts them on Google Calendar when it&rsquo;s connected. Weeks that already have a class are skipped,
+          Adds a class for every weekly slot in these dates, with the student&rsquo;s Meet link.{" "}
+          {readCalendarMode() === "sync"
+            ? "It also puts them on Google Calendar when it\u2019s connected."
+            : "Google Calendar is read-only: NXD checks it for clashes but doesn\u2019t add classes to it."}{" "}
+          Weeks that already have a class are skipped,
           so it&rsquo;s safe to run again. Set slots on each student&rsquo;s page.
         </p>
         <Suspense fallback={<p className="muted small">Loading…</p>}>

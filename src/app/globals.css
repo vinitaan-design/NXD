@@ -118,12 +118,16 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .nav a:hover, .nav a[aria-current="page"] { color: var(--ink); background: var(--sunk); }
 .hdr-actions { display: flex; gap: var(--space-2); align-items: center; margin-left: auto; }
 .btn.menu-toggle { display: none; }
+.nav-extra { display: contents; }
+.show-sm { display: none; }
+.nav a.show-sm { display: none; }
 .logo small { white-space: nowrap; }
 @media (max-width: 860px) {
   .nav { display: none; position: absolute; left: 0; right: 0; top: 100%; background: var(--surface); border-bottom: 1px solid var(--line); flex-direction: column; padding: var(--space-2) var(--space-4); }
   .nav[data-open="true"] { display: flex; }
   .btn.menu-toggle { display: inline-flex; }
   .hide-sm, .btn.hide-sm { display: none; }
+  .show-sm, .nav a.show-sm { display: inline-flex; }
   .hdr-in { gap: var(--space-3); }
 }
 
