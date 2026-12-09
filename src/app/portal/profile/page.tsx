@@ -91,7 +91,7 @@ async function Profile() {
             <AInput name="fullName" label="Your name" defaultValue={profile.data?.full_name ?? ""} required maxLength={120} autoComplete="name" />
             <AInput name="phone" label="WhatsApp number" defaultValue={profile.data?.phone ?? ""} inputMode="tel" autoComplete="tel" placeholder="+91" />
           </div>
-          <p className="muted small">We send class reminders and payment receipts to this WhatsApp number.</p>
+          <p className="muted small">NXD contacts you on this WhatsApp number about classes and payments.</p>
         </ActionForm>
       </Card>
 

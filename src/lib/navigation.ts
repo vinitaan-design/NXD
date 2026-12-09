@@ -12,6 +12,8 @@ export interface NavItem {
   phase: Phase;
   /** Free accounts see the item, but it opens an upgrade prompt. */
   paidOnly?: boolean;
+  /** Left out of the menu (the page still works by its link). */
+  hidden?: boolean;
   summary: string;
 }
 
@@ -21,8 +23,7 @@ export const PORTAL_NAV: readonly NavItem[] = [
   { key: "lessons", label: "Lessons", href: "/portal/lessons", phase: 4, summary: "Lessons, songs and sheet music from your teacher, with auto-scroll, videos and backing tracks." },
   { key: "assignments", label: "Homework", href: "/portal/assignments", phase: 4, paidOnly: true, summary: "Practice work from your teacher, with feedback." },
   { key: "progress", label: "Progress", href: "/portal/progress", phase: 4, paidOnly: true, summary: "Classes attended, lessons completed and your teacher's notes." },
-  { key: "videos", label: "Class videos", href: "/portal/videos", phase: 4, paidOnly: true, summary: "Recordings of your live classes." },
-  { key: "teaching", label: "Teaching", href: "/admin/teaching", phase: 5, summary: "Class notes and feedback, practice for next time, and practice to review." },
+  { key: "videos", label: "Class videos", href: "/portal/videos", phase: 4, paidOnly: true, hidden: true, summary: "Recordings of your live classes." },
   { key: "payments", label: "Payments", href: "/portal/payments", phase: 4, summary: "Invoices, UPI payment details and receipts." },
   { key: "subscription", label: "Subscription", href: "/portal/subscription", phase: 4, summary: "Your plan, sessions left this month and how to change plans." },
   { key: "profile", label: "Profile", href: "/portal/profile", phase: 4, summary: "Student details, goals and contact info." },
@@ -33,6 +34,7 @@ export const ADMIN_NAV: readonly NavItem[] = [
   { key: "students", label: "Students", href: "/admin/students", phase: 3, summary: "Students and families, with monthly lesson and payment tracking." },
   { key: "schedule", label: "Scheduling", href: "/admin/schedule", phase: 3, summary: "Classes, weekly slots, reschedule requests and Meet links." },
   { key: "payments", label: "Payments", href: "/admin/payments", phase: 3, summary: "Record UPI and bank payments, invoices and reminders." },
+  { key: "teaching", label: "Teaching", href: "/admin/teaching", phase: 5, summary: "Class notes and feedback, practice for next time, and practice to review." },
   { key: "sheet-music", label: "Lessons", href: "/admin/sheet-music", phase: 3, summary: "Sheet music lessons with demo videos and backing tracks, assigned to students or plans." },
   { key: "curriculum", label: "Curriculum", href: "/admin/curriculum", phase: 5, summary: "Ordered lessons for each plan and grade, shown to students as their course." },
   { key: "pricing", label: "Pricing & discounts", href: "/admin/pricing", phase: 3, summary: "Plans, beta pricing, custom family prices and coupons." },
@@ -56,6 +58,11 @@ export function isBuilt(item: NavItem): boolean {
 /** Section keys that use the generic [section] route (not built yet). */
 export function placeholderSections(items: readonly NavItem[]): string[] {
   return items.filter((item) => !isBuilt(item)).map((item) => item.key);
+}
+
+/** Items shown in the menu. Hidden items keep their key for upgrade prompts. */
+export function menuItems(items: readonly NavItem[]): NavItem[] {
+  return items.filter((item) => !item.hidden);
 }
 
 export function isActive(item: NavItem, pathname: string): boolean {

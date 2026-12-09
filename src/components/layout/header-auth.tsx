@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getViewer } from "@/lib/auth/dal";
 import { signOut } from "@/lib/auth/actions";
 import { LinkButton } from "@/components/ui/button";
@@ -33,4 +34,15 @@ export async function HeaderAuth() {
 
 export function HeaderAuthFallback() {
   return <span className="skeleton" style={{ width: 150, height: 36, display: "inline-block" }} aria-hidden="true" />;
+}
+
+/** Log in link inside the phone menu, where the header's Log in button is hidden. Visitors only. */
+export async function MenuLogin() {
+  const viewer = await getViewer();
+  if (viewer.kind !== "visitor") return null;
+  return (
+    <Link href="/login" className="show-sm">
+      Log in
+    </Link>
+  );
 }

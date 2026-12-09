@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { isActive, isBuilt, type NavItem } from "@/lib/navigation";
+import { isActive, isBuilt, menuItems, type NavItem } from "@/lib/navigation";
 
 interface AppRailProps {
   label: string;
@@ -22,7 +22,7 @@ export function AppRail({ label, title, subtitle, items, lockedKeys = [] }: AppR
         <b>{title}</b>
         <span className="muted small">{subtitle}</span>
       </div>
-      {items.map((item) => {
+      {menuItems(items).map((item) => {
         const locked = lockedKeys.includes(item.key);
         return (
           <Link key={item.key} href={item.href} aria-current={isActive(item, pathname) ? "page" : undefined}>
