@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { z } from "zod";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
@@ -40,7 +40,7 @@ type Params = Promise<{ id: string }>;
 
 const CURRENT = ["trialing", "active", "past_due", "paused"];
 
-async function StudentDetail({ params }: { params: Params }) {
+async function StudentDetail({ params, lessons }: { params: Params; lessons?: ReactNode }) {
   await requireAdmin();
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
@@ -172,6 +172,8 @@ async function StudentDetail({ params }: { params: Params }) {
           </LinkButton>
         ) : null}
       </div>
+
+      {lessons}
 
       <div className="grid g2">
         <Card className="stack">
@@ -628,13 +630,17 @@ export default function StudentPage({ params, searchParams }: { params: Params; 
   return (
     <>
       <Suspense fallback={<PaneSkeleton cards={2} />}>
-        <StudentDetail params={params} />
+        <StudentDetail
+          params={params}
+          lessons={
+            <Suspense fallback={<PaneSkeleton cards={0} />}>
+              <SheetMusicSection params={params} />
+            </Suspense>
+          }
+        />
       </Suspense>
       <Suspense fallback={<PaneSkeleton cards={1} />}>
         <ReportSection params={params} searchParams={searchParams} />
-      </Suspense>
-      <Suspense fallback={<PaneSkeleton cards={1} />}>
-        <SheetMusicSection params={params} />
       </Suspense>
     </>
   );
