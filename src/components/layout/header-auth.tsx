@@ -8,7 +8,7 @@ export async function HeaderAuth() {
   if (viewer.kind === "visitor") {
     return (
       <>
-        <LinkButton href="/login" variant="ghost" size="sm" className="hide-sm">
+        <LinkButton href="/login" variant="ghost" size="sm">
           Log in
         </LinkButton>
         <LinkButton href="/signup" variant="primary" size="sm">
