@@ -30,7 +30,7 @@ import { ATTENDANCE_LABEL, classReminderText, inr, invoiceReminderText } from "@
 import { WEEKDAYS, addDays, addMonths, fmtClock, fmtDate, fmtMonth, fmtShortDay, fmtTime, istDate, monthStart, parseMonthParam } from "@/lib/admin/time";
 import { formatInr } from "@/lib/public/pricing";
 import { whatsappLink } from "@/lib/whatsapp";
-import { INVOICE_STATUS_LABEL, INVOICE_STATUS_TONE } from "@/lib/admin/labels";
+import { INVOICE_STATUS_LABEL, INVOICE_STATUS_TONE, SUBSCRIPTION_STATUS_LABEL } from "@/lib/admin/labels";
 import { toOptions } from "@/lib/students/levels";
 import { getStudentLevels } from "@/lib/students/queries";
 
@@ -192,7 +192,7 @@ async function StudentDetail({ params }: { params: Params }) {
               </div>
             </>
           ) : (
-            <p className="muted small">No plan sets the classes for this month yet. Choose a plan below.</p>
+            <p className="muted small">Not on a subscription plan, so there’s no class count for this month. Choose one under Subscription plan and price.</p>
           )}
           <p className="small muted">
             {month?.attended ?? 0} attended · {month?.missed ?? 0} no-show · {month?.late_cancelled ?? 0} late cancel ·{" "}
@@ -213,17 +213,17 @@ async function StudentDetail({ params }: { params: Params }) {
         </Card>
 
         <Card className="stack">
-          <h3>Plan and price</h3>
+          <h3>Subscription plan and price</h3>
           {current?.plans ? (
             <dl className="kv">
-              <dt>Plan</dt>
+              <dt>Subscription plan</dt>
               <dd>
-                {current.plans.name} {current.status !== "active" ? <Chip tone="warn">{current.status}</Chip> : null}
+                {current.plans.name} {current.status !== "active" ? <Chip tone="warn">{SUBSCRIPTION_STATUS_LABEL[current.status]}</Chip> : null}
               </dd>
-              <dt>Monthly fee</dt>
+              <dt>Monthly fee this family pays</dt>
               <dd>
                 <b className="mono">{inr(price?.amount)}</b> <span className="muted small">{price ? PRICE_SOURCE_LABEL[price.source] : ""}</span>
-                {current.price_locked_until ? <div className="muted small">Kept until {fmtDate(current.price_locked_until)}, then the plan price.</div> : null}
+                {current.price_locked_until ? <div className="muted small">Kept until {fmtDate(current.price_locked_until)}, then the subscription plan’s usual price.</div> : null}
               </dd>
               {current.coupons ? (
                 <>
@@ -236,35 +236,35 @@ async function StudentDetail({ params }: { params: Params }) {
               ) : null}
             </dl>
           ) : (
-            <p className="muted small">Not on a plan. Pick one to start monthly invoices.</p>
+            <p className="muted small">Not on a subscription plan. Choose one so monthly classes are counted and invoices can be made.</p>
           )}
           <details className="disclose">
-            <summary>{current ? "Change plan or price" : "Start a plan"}</summary>
-            <ActionForm action={saveSubscription} submitLabel={current ? "Save plan" : "Start plan"}>
+            <summary>{current ? "Change subscription plan or price" : "Put on a subscription plan"}</summary>
+            <ActionForm action={saveSubscription} submitLabel={current ? "Save subscription plan" : "Start subscription plan"}>
               <input type="hidden" name="studentId" value={s.id} />
               <div className="fgrid">
-                <ASelect name="planId" label="Plan" options={planOptions} defaultValue={current ? String(current.plan_id) : undefined} placeholder="Choose a plan" required />
+                <ASelect name="planId" label="Subscription plan" options={planOptions} defaultValue={current ? String(current.plan_id) : undefined} placeholder="Choose a subscription plan" required />
                 <AInput
                   name="customPrice"
                   label="Custom family price (₹ a month)"
                   inputMode="decimal"
                   defaultValue={current?.custom_price_inr ?? (current ? undefined : (s.monthly_fee_inr ?? undefined))}
-                  hint="Leave empty to use the plan price."
+                  hint="Leave empty to charge the subscription plan’s usual price."
                 />
                 <AInput
                   name="priceLockedUntil"
-                  label="Keep this price until"
+                  label="Keep this custom price until"
                   type="date"
                   defaultValue={current ? (current.price_locked_until ?? undefined) : s.monthly_fee_inr ? grandfatherDefault : undefined}
                   hint="Existing families keep their fee for 3 months. Empty = no end."
                 />
                 <AInput name="couponCode" label="Coupon code (optional)" defaultValue={current?.coupons?.code ?? undefined} autoCapitalize="characters" />
-                <AInput name="startsOn" label="Starts on" type="date" defaultValue={today} required />
+                <AInput name="startsOn" label="Subscription starts on" type="date" defaultValue={today} required />
               </div>
             </ActionForm>
             {current ? (
               <div style={{ marginTop: 12 }}>
-                <ActionForm action={endSubscription} submitLabel="End this plan" variant="danger" size="sm" pendingLabel="Ending…" inline>
+                <ActionForm action={endSubscription} submitLabel="End this subscription" variant="danger" size="sm" pendingLabel="Ending…" inline>
                   <input type="hidden" name="id" value={current.id} />
                   <input type="hidden" name="studentId" value={s.id} />
                 </ActionForm>
@@ -303,7 +303,7 @@ async function StudentDetail({ params }: { params: Params }) {
                     ) : " · no Meet link"}
                   </div>
                 </div>
-                <ActionForm action={endSlot} submitLabel="End slot" variant="default" size="sm" inline pendingLabel="Ending…">
+                <ActionForm action={endSlot} submitLabel="End weekly slot" variant="default" size="sm" inline pendingLabel="Ending…">
                   <input type="hidden" name="id" value={sl.id} />
                   <input type="hidden" name="studentId" value={s.id} />
                   <AInput name="validTo" label="Last class on or before" type="date" defaultValue={today} min={sl.valid_from} required />
@@ -329,7 +329,7 @@ async function StudentDetail({ params }: { params: Params }) {
                 defaultValue={String(classLength)}
               />
               <ASelect name="teacherId" label="Teacher" options={teachers} placeholder="Choose later" />
-              <AInput name="validFrom" label="First week" type="date" defaultValue={today} required />
+              <AInput name="validFrom" label="First class on or after" type="date" defaultValue={today} required />
             </div>
             <AInput
               name="meetUrl"
@@ -558,7 +558,7 @@ async function StudentDetail({ params }: { params: Params }) {
                 label="Class length"
                 options={SESSION_LENGTHS.map((n) => ({ value: String(n), label: `${n} min` }))}
                 defaultValue={s.session_duration_min ? String(s.session_duration_min) : ""}
-                placeholder={`Plan default (${planLength} min)`}
+                placeholder={`Same as subscription plan (${planLength} min)`}
               />
               <ASelect
                 name="householdId"

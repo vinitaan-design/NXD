@@ -328,7 +328,7 @@ async function MonthInvoicesForm() {
   return (
     <ActionForm action={createMonthInvoices} submitLabel="Create invoices" pendingLabel="Creating…" inline variant="brand">
       <AInput name="month" label="Month" type="month" defaultValue={thisMonth} required />
-      <AInput name="dueDay" label="Due on day" type="number" min={1} max={28} defaultValue={5} required />
+      <AInput name="dueDay" label="Payment due on (day of the month)" type="number" min={1} max={28} defaultValue={5} required />
     </ActionForm>
   );
 }

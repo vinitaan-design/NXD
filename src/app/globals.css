@@ -38,6 +38,8 @@
   --radius-sm: 8px;
   --shadow: 0 1px 2px rgba(20, 25, 60, 0.06), 0 8px 24px rgba(20, 25, 60, 0.07);
   --tap: 44px;
+  /* Height of the sticky site header (padding + tap-height row + border), for things that stick below it. */
+  --hdr-h: 69px;
   color-scheme: light;
 }
 
@@ -215,6 +217,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .pane { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 .pane-hd { display: flex; justify-content: space-between; align-items: end; gap: var(--space-3); flex-wrap: wrap; }
+.pane-hd.sticky { position: sticky; top: var(--hdr-h); z-index: 15; background: var(--bg); padding-block: var(--space-3); margin-block: calc(-1 * var(--space-3)); border-bottom: 1px solid var(--line); }
 .kpi { display: flex; flex-direction: column; gap: 2px; }
 .kpi b { font-family: var(--font-display); font-size: 1.7rem; font-variant-numeric: tabular-nums; }
 .kpi span { color: var(--muted); font-size: 0.82rem; }

@@ -116,7 +116,7 @@ async function StudentTable({ searchParams }: { searchParams: SearchParams }) {
               <tr>
                 <th scope="col">Student</th>
                 <th scope="col">Family</th>
-                <th scope="col">Plan</th>
+                <th scope="col">Subscription plan</th>
                 <th scope="col" className="num">
                   Included
                 </th>
@@ -160,7 +160,7 @@ async function StudentTable({ searchParams }: { searchParams: SearchParams }) {
                       {current?.plans ? (
                         <Chip tone="brand">{current.plans.name}</Chip>
                       ) : (
-                        <span className="muted small">No plan</span>
+                        <span className="muted small">No subscription plan</span>
                       )}
                     </td>
                     <td className="num">{m?.included ?? "—"}</td>

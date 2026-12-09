@@ -3,9 +3,10 @@ import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { ErrorState } from "@/components/ui/states";
 import { ActionForm, AInput, ASelect } from "@/components/admin/action-form";
+import { AssignLesson } from "@/components/admin/assign-lesson";
 import { requireAdmin } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
-import { assignGroup, assignPiece, unassignGroup, unassignPiece } from "@/lib/admin/sheet-music-actions";
+import { assignPiece, unassignGroup, unassignPiece } from "@/lib/admin/sheet-music-actions";
 import { ALL_STUDENTS, difficultyLabel, instrumentLabel } from "@/lib/admin/sheet-music";
 import { fmtDate } from "@/lib/admin/time";
 
@@ -60,7 +61,7 @@ export async function StudentSheetMusic({ studentId }: { studentId: string }) {
                     <code>{a.sheet_music.code}</code> {a.sheet_music.title}
                   </Link>
                   <div className="muted small">
-                    Given {fmtDate(a.assigned_at)}
+                    Assigned on {fmtDate(a.assigned_at)}
                     {a.note ? ` · ${a.note}` : ""}
                   </div>
                 </div>
@@ -70,13 +71,13 @@ export async function StudentSheetMusic({ studentId }: { studentId: string }) {
           )}
         </div>
       ) : (
-        <p className="muted small">No lessons given directly yet.</p>
+        <p className="muted small">No lessons assigned to this student one by one. Lessons assigned to their subscription plan aren&rsquo;t listed here.</p>
       )}
       {options.length ? (
-        <ActionForm action={assignPiece} submitLabel="Assign lesson" size="sm" resetOnSuccess pendingLabel="Assigning…">
+        <ActionForm action={assignPiece} submitLabel="Assign lesson to this student" size="sm" resetOnSuccess pendingLabel="Assigning…">
           <input type="hidden" name="studentId" value={studentId} />
           <div className="fgrid">
-            <ASelect name="pieceId" label="Piece" options={options} placeholder="Choose a piece" required />
+            <ASelect name="pieceId" label="Lesson from the library" options={options} placeholder="Choose a lesson" required />
             <AInput name="note" label="Note for the student (optional)" maxLength={500} />
           </div>
         </ActionForm>
@@ -127,8 +128,8 @@ export async function PieceStudents({ pieceId, archived }: { pieceId: string; ar
     .map((s) => ({ value: s.id, label: `${s.full_name}${s.programs ? ` · ${s.programs.name}` : ""}` }));
   const taken = new Set(groups.data.map((g) => (g.plan_id === null ? ALL_STUDENTS : String(g.plan_id))));
   const groupOptions = [
-    { value: ALL_STUDENTS, label: "All students" },
-    ...plans.data.map((p) => ({ value: String(p.id), label: p.is_active ? p.name : `${p.name} (not on sale)` })),
+    { value: ALL_STUDENTS, label: "All students, on every subscription plan" },
+    ...plans.data.map((p) => ({ value: String(p.id), label: p.is_active ? p.name : `${p.name} (not offered to new families)` })),
   ].filter((o) => !taken.has(o.value));
   const viaPlan = reach.data.filter((r) => !have.has(r.student_id)).sort((a, b) => a.full_name.localeCompare(b.full_name));
   const total = have.size + viaPlan.length;
@@ -136,51 +137,32 @@ export async function PieceStudents({ pieceId, archived }: { pieceId: string; ar
   return (
     <Card className="stack" id="assign">
       <div className="row between">
-        <h3>Assigned to</h3>
+        <h3>Assign to</h3>
         <span className="muted small">
-          {total === 1 ? "1 student has it" : `${total} students have it`}
+          {total === 0
+            ? "Not assigned to any student yet"
+            : total === 1
+              ? "1 student can see it in their portal"
+              : `${total} students can see it in their portal`}
         </span>
       </div>
       {archived ? (
-        <p className="muted small">This lesson is archived. Restore it to assign it to more students.</p>
+        <p className="muted small">This lesson is archived, so it can’t be assigned. Restore it to assign it again.</p>
       ) : (
-        <div className="stack" style={{ gap: 12 }}>
-          {groupOptions.length ? (
-            <ActionForm action={assignGroup} submitLabel="Assign to plan" size="sm" resetOnSuccess pendingLabel="Assigning…">
-              <input type="hidden" name="pieceId" value={pieceId} />
-              <ASelect
-                name="target"
-                label="A plan"
-                options={groupOptions}
-                placeholder="Choose a plan"
-                hint="Everyone on the plan gets it, including people who join later."
-                required
-              />
-            </ActionForm>
-          ) : null}
-          {studentOptions.length ? (
-            <ActionForm action={assignPiece} submitLabel="Assign to student" size="sm" resetOnSuccess pendingLabel="Assigning…">
-              <input type="hidden" name="pieceId" value={pieceId} />
-              <div className="fgrid">
-                <ASelect name="studentId" label="A student" options={studentOptions} placeholder="Choose a student" required />
-                <AInput name="note" label="Note for the student (optional)" maxLength={500} />
-              </div>
-            </ActionForm>
-          ) : null}
-        </div>
+        <AssignLesson pieceId={pieceId} planOptions={groupOptions} studentOptions={studentOptions} />
       )}
 
       {groups.data.length ? (
         <div className="stack" style={{ gap: 4 }}>
-          <h4 className="small">Plans</h4>
+          <h4 className="small">Assigned to subscription plans</h4>
           <div className="list">
             {groups.data.map((g) => {
-              const label = g.plan_id === null ? "All students" : (g.plans?.name ?? "Plan");
+              const label = g.plan_id === null ? "All students, on every subscription plan" : (g.plans?.name ?? "Subscription plan");
               return (
                 <div key={g.id} className="li">
                   <div className="grow">
-                    <b>{label}</b> {g.plan_id !== null && g.plans && !g.plans.is_active ? <Chip>Not on sale</Chip> : null}
-                    <div className="muted small">Given {fmtDate(g.assigned_at)}</div>
+                    <b>{label}</b> {g.plan_id !== null && g.plans && !g.plans.is_active ? <Chip>Not offered to new families</Chip> : null}
+                    <div className="muted small">Assigned on {fmtDate(g.assigned_at)}</div>
                   </div>
                   <RemoveGroupButton assignmentId={g.id} pieceId={pieceId} label={`Remove ${label}`} />
                 </div>
@@ -190,7 +172,7 @@ export async function PieceStudents({ pieceId, archived }: { pieceId: string; ar
           {viaPlan.length ? (
             <details className="disclose">
               <summary>
-                {viaPlan.length === 1 ? "1 student" : `${viaPlan.length} students`} through plans
+                {viaPlan.length === 1 ? "1 student sees it" : `${viaPlan.length} students see it`} through their subscription plan
               </summary>
               <ul className="small" style={{ columns: "14rem", margin: 0, paddingLeft: 18 }}>
                 {viaPlan.map((r) => (
@@ -201,13 +183,13 @@ export async function PieceStudents({ pieceId, archived }: { pieceId: string; ar
               </ul>
             </details>
           ) : (
-            <p className="muted small">No current student is on these plans yet. Put students on a plan from their page.</p>
+            <p className="muted small">No current student is on these subscription plans yet, so nobody sees it through a plan. Put a student on a plan from their page, under Subscription plan and price.</p>
           )}
         </div>
       ) : null}
 
       <div className="stack" style={{ gap: 4 }}>
-        <h4 className="small">Students</h4>
+        <h4 className="small">Assigned to students one by one</h4>
         {assigned.data.length ? (
           <div className="list">
             {assigned.data.map((a) =>
@@ -217,7 +199,7 @@ export async function PieceStudents({ pieceId, archived }: { pieceId: string; ar
                     <Link href={`/admin/students/${a.students.id}`}>{a.students.full_name}</Link>{" "}
                     {a.students.status === "inactive" ? <Chip>Past student</Chip> : null}
                     <div className="muted small">
-                      Given {fmtDate(a.assigned_at)}
+                      Assigned on {fmtDate(a.assigned_at)}
                       {a.note ? ` · ${a.note}` : ""}
                     </div>
                   </div>
@@ -227,7 +209,7 @@ export async function PieceStudents({ pieceId, archived }: { pieceId: string; ar
             )}
           </div>
         ) : (
-          <p className="muted small">Not given to any student directly.</p>
+          <p className="muted small">Not assigned to any student one by one.</p>
         )}
       </div>
     </Card>
