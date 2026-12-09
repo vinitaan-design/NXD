@@ -61,14 +61,14 @@ async function Plans() {
             <p className="small muted">
               {free ? "Free" : p.list_price_inr === null ? "No price yet" : `${formatInr(beta && p.beta_price_inr !== null ? p.beta_price_inr : p.list_price_inr)} a month`}
               {" · "}
-              {students.get(p.id) ?? 0} student{students.get(p.id) === 1 ? "" : "s"} on this plan
+              {students.get(p.id) ?? 0} student{students.get(p.id) === 1 ? "" : "s"} on this subscription plan
             </p>
             <details className="disclose">
-              <summary>Edit plan</summary>
-              <ActionForm action={updatePlan} submitLabel="Save plan">
+              <summary>Edit subscription plan</summary>
+              <ActionForm action={updatePlan} submitLabel="Save subscription plan">
                 <input type="hidden" name="id" value={p.id} />
                 <input type="hidden" name="type" value={p.type} />
-                <AInput name="name" label="Plan name" defaultValue={p.name} required />
+                <AInput name="name" label="Subscription plan name" defaultValue={p.name} required />
                 {free ? null : (
                   <>
                     <div className="fgrid">
@@ -84,7 +84,7 @@ async function Plans() {
                         <AInput name="betaStartsOn" label="From" type="date" defaultValue={betaDay(p.beta_starts_at, "start")} hint="Empty = now." />
                         <AInput name="betaEndsOn" label="Until (last day)" type="date" defaultValue={betaDay(p.beta_ends_at, "end")} hint="Empty = until you remove it." />
                       </div>
-                      <p className="muted small">Families who join during the beta keep the beta price when it ends (set per student under Plan and price).</p>
+                      <p className="muted small">Families who join during the beta keep the beta price when it ends (set per student under Subscription plan and price).</p>
                     </fieldset>
                   </>
                 )}
@@ -159,7 +159,7 @@ async function Coupons() {
       })}
     </div>
   ) : (
-    <p className="muted small">No coupons yet. Add one below; families enter it when they join, or you add it on a student&rsquo;s plan.</p>
+    <p className="muted small">No coupons yet. Add one below; families enter it when they join, or you add it under a student&rsquo;s Subscription plan and price.</p>
   );
 }
 
@@ -176,7 +176,7 @@ async function CustomPrices() {
   if (!data.length) {
     return (
       <EmptyState title="No custom prices yet" action={<LinkButton href="/admin/students">Open students</LinkButton>}>
-        <p>Set a family&rsquo;s own price, or keep an existing family&rsquo;s fee for 3 months, under Plan and price on the student page.</p>
+        <p>Set a family&rsquo;s own price, or keep an existing family&rsquo;s fee for 3 months, under Subscription plan and price on the student page.</p>
       </EmptyState>
     );
   }
@@ -187,7 +187,7 @@ async function CustomPrices() {
           <tr>
             <th scope="col">Student</th>
             <th scope="col">Family</th>
-            <th scope="col">Plan</th>
+            <th scope="col">Subscription plan</th>
             <th scope="col" className="num">
               Price
             </th>

@@ -230,6 +230,13 @@ export const assignSchema = z.object({
   note: optionalText(500),
 });
 
+/** Several students at once, from the lesson page. */
+export const assignManySchema = z.object({
+  pieceId: z.uuid({ message: "Something went wrong. Refresh and try again." }),
+  studentIds: z.array(z.uuid()).min(1, { message: "Tick at least one student." }).max(500, { message: "Pick up to 500 students at a time." }),
+  note: optionalText(500),
+});
+
 export const unassignSchema = z.object({ assignmentId: z.uuid(), pieceId: z.uuid(), studentId: z.uuid() });
 
 /** "all" = every student; otherwise a plan id. */

@@ -230,7 +230,7 @@ async function OneOffClass() {
         <ASelect name="studentId" label="Student" options={options} placeholder="Choose a student" required />
         <ASelect
           name="kind"
-          label="Type"
+          label="Class type"
           options={[
             { value: "one_on_one", label: "1-on-1 (extra or make-up)" },
             { value: "trial", label: "Free trial" },
@@ -238,7 +238,7 @@ async function OneOffClass() {
           defaultValue="one_on_one"
         />
         <AInput name="startsAt" label="Date and time (IST)" type="datetime-local" required />
-        <ASelect name="duration" label="Length" options={SESSION_LENGTHS.map((n) => ({ value: String(n), label: `${n} min` }))} defaultValue="30" />
+        <ASelect name="duration" label="Class length" options={SESSION_LENGTHS.map((n) => ({ value: String(n), label: `${n} min` }))} defaultValue="30" />
         <ASelect name="teacherId" label="Teacher" options={teachers} placeholder="Choose later" />
       </div>
       <AInput

@@ -84,9 +84,9 @@ async function Builder({ searchParams }: { searchParams: SearchParams }) {
         <h3>1. Who is this list for?</h3>
         <form className="filters" action="/admin/curriculum">
           <div className="field">
-            <label htmlFor="cur-plan">Plan</label>
+            <label htmlFor="cur-plan">Subscription plan</label>
             <select id="cur-plan" name="plan" defaultValue={key.planId === null ? ANY : String(key.planId)}>
-              <option value={ANY}>Every plan (Free included)</option>
+              <option value={ANY}>Every subscription plan (Free included)</option>
               {plans.data.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}

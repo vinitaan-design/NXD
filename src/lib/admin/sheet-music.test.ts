@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describePiece, fileProblem, isPiecePath, pieceSchema, storagePath, youtubeEmbedUrl, youtubeId } from "./sheet-music";
+import { assignManySchema, describePiece, fileProblem, isPiecePath, pieceSchema, storagePath, youtubeEmbedUrl, youtubeId } from "./sheet-music";
 
 const folder = "3f2a9c1e-5b7d-4e8a-9c21-7d4e5f6a8b90";
 
@@ -94,5 +94,23 @@ describe("pieceSchema", () => {
   it("needs a YouTube video link and a known instrument", () => {
     expect(pieceSchema.safeParse({ ...base, demoVideoUrl: "https://vimeo.com/1" }).success).toBe(false);
     expect(pieceSchema.safeParse({ ...base, instrument: "drums" }).success).toBe(false);
+  });
+});
+
+describe("assignManySchema", () => {
+  const pieceId = "6f1c2f7e-2b3a-4c1d-9e8f-0a1b2c3d4e5f";
+  const student = "0d9e8f7a-6b5c-4d3e-8f1a-2b3c4d5e6f70";
+  it("accepts one or more students and an optional note", () => {
+    const r = assignManySchema.safeParse({ pieceId, studentIds: [student], note: "" });
+    expect(r.success).toBe(true);
+    if (r.success) expect(r.data.note).toBeNull();
+  });
+  it("asks for at least one student", () => {
+    const r = assignManySchema.safeParse({ pieceId, studentIds: [], note: "" });
+    expect(r.success).toBe(false);
+    if (!r.success) expect(r.error.issues[0]?.message).toBe("Tick at least one student.");
+  });
+  it("rejects ids that aren't students", () => {
+    expect(assignManySchema.safeParse({ pieceId, studentIds: ["nope"], note: "" }).success).toBe(false);
   });
 });

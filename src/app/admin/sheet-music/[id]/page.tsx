@@ -86,7 +86,7 @@ async function Piece({ params, searchParams }: { params: Params; searchParams: S
 
   return (
     <>
-      <div className="pane-hd">
+      <div className="pane-hd sticky">
         <div>
           <p className="small">
             <Link href="/admin/sheet-music">← Lessons</Link>
@@ -118,7 +118,7 @@ async function Piece({ params, searchParams }: { params: Params; searchParams: S
           </ActionForm>
           <ActionForm
             action={archived ? restorePiece : archivePiece}
-            submitLabel={archived ? "Restore" : "Archive"}
+            submitLabel={archived ? "Restore lesson" : "Archive lesson"}
             variant="ghost"
             inline
             pendingLabel="Saving…"
@@ -127,7 +127,7 @@ async function Piece({ params, searchParams }: { params: Params; searchParams: S
           </ActionForm>
         </div>
       </div>
-      {saved === "new" ? <Alert tone="good">Added as {p.code}. Assign it to a plan or students below.</Alert> : null}
+      {saved === "new" ? <Alert tone="good">Added as {p.code}. Assign it to a subscription plan or to students under “Assign to”.</Alert> : null}
       {saved === "copy" ? (
         <Alert tone="good">
           This is a copy with its own ID, {p.code}. Change anything you like and save; the original stays as it was.

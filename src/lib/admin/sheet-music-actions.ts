@@ -11,6 +11,7 @@ import { fail, ok, parseForm } from "./action-result";
 import {
   ALL_STUDENTS,
   assignGroupSchema,
+  assignManySchema,
   assignSchema,
   describePiece,
   importDocSchema,
@@ -133,6 +134,33 @@ export async function assignPiece(_prev: FormState, formData: FormData): Promise
   revalidatePath(`/admin/students/${v.studentId}`);
   revalidatePath(LIST);
   return ok("Assigned. The student will see it in their portal.");
+}
+
+/** Gives the lesson to several students at once; students who already have it are skipped. */
+export async function assignPieceToStudents(_prev: FormState, formData: FormData): Promise<FormState> {
+  const viewer = await requireAdmin();
+  const studentIds = [...new Set(formData.getAll("studentId").filter((v): v is string => typeof v === "string"))];
+  const parsed = assignManySchema.safeParse({ pieceId: formData.get("pieceId"), studentIds, note: formData.get("note") ?? "" });
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Check the form.");
+  const v = parsed.data;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("sheet_music_assignments")
+    .upsert(
+      v.studentIds.map((studentId) => ({ sheet_music_id: v.pieceId, student_id: studentId, note: v.note, assigned_by: viewer.userId })),
+      { onConflict: "sheet_music_id,student_id", ignoreDuplicates: true },
+    )
+    .select("student_id");
+  if (error) return fail("Couldn't assign it. Try again.");
+  revalidatePath(`${LIST}/${v.pieceId}`);
+  revalidatePath(LIST);
+  for (const row of data) revalidatePath(`/admin/students/${row.student_id}`);
+  const added = data.length;
+  const skipped = v.studentIds.length - added;
+  const who = added === 1 ? "1 student" : `${added} students`;
+  return ok(
+    `Assigned to ${who}. They'll see it in their portal.${skipped ? ` ${skipped} already had it.` : ""}`,
+  );
 }
 
 export async function unassignPiece(_prev: FormState, formData: FormData): Promise<FormState> {
