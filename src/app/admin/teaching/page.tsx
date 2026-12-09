@@ -9,13 +9,12 @@ import { ActionForm, ASelect, ATextArea } from "@/components/admin/action-form";
 import { requireAdmin } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { reviewHomework } from "@/lib/admin/teaching-actions";
-import { RATINGS } from "@/lib/admin/teaching";
+import { NOTE_WINDOW_DAYS, RATINGS, studentsMissingNotes } from "@/lib/admin/teaching";
 import { fmtDate, fmtShortDay, fmtTime } from "@/lib/admin/time";
 
 export const metadata: Metadata = { title: "Teaching" };
 
 /** Classes this recent that have no notes yet are listed as "to write". */
-const NOTE_WINDOW_DAYS = 14;
 
 async function NotesToWrite() {
   await requireAdmin();
@@ -34,10 +33,7 @@ async function NotesToWrite() {
   if (error) return <ErrorState title="Classes didn't load">Refresh the page to try again.</ErrorState>;
   const rows = data
     .map((c) => {
-      const written = new Set(c.lesson_logs.map((l) => l.student_id));
-      const missing = c.enrollments
-        .filter((e) => e.students && (e.status === "attended" || e.status === "scheduled") && !written.has(e.students.id))
-        .map((e) => e.students!.full_name);
+      const missing = studentsMissingNotes(c);
       return { ...c, missing };
     })
     .filter((c) => c.missing.length > 0);
