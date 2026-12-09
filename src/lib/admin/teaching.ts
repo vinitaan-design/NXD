@@ -100,3 +100,19 @@ export function monthReportText(r: MonthReport): string {
   lines.push("", "Thank you!");
   return lines.join("\n");
 }
+
+/** Classes from this many days back are checked for missing notes. */
+export const NOTE_WINDOW_DAYS = 14;
+
+export interface NoteCheckClass {
+  enrollments: { status: string; students: { id: string; full_name: string } | null }[];
+  lesson_logs: { student_id: string }[];
+}
+
+/** Names of students in a past class who attended (or aren't marked yet) and have no note. */
+export function studentsMissingNotes(c: NoteCheckClass): string[] {
+  const written = new Set(c.lesson_logs.map((l) => l.student_id));
+  return c.enrollments
+    .filter((e) => e.students && (e.status === "attended" || e.status === "scheduled") && !written.has(e.students.id))
+    .map((e) => e.students!.full_name);
+}
